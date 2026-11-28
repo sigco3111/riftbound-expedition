@@ -1028,7 +1028,7 @@ function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), .05);
   if (G && !G.over && !G.paused && !G.storyOpen && $('loading').classList.contains('hidden')) { const n = TS * save.speed; for (let i = 0; i < n && G && !G.over && !G.paused && !G.storyOpen; i++) update(dt); }
-  if (CINE) CINE.tick(dt);
+  if (CINE) { CINE.tick(dt); lantern.position.set(CINE.lx + 3.2, 0, CINE.cz); lantern.scale.setScalar(.62); tickShards(performance.now() / 1000); }   // 인트로 중에는 update가 멈춰 있어 파편을 여기서 직접 움직인다
   if (composer) composer.render(); else renderer.render(scene, camera);
 }
 buildWorld(0);
