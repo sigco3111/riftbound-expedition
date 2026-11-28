@@ -139,13 +139,13 @@ const shards = [];
   glass.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.27, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(ERA_COL[2]).multiplyScalar(1.2), transparent: true, opacity: .32, depthWrite: false })));
   glass.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(.27, 0)), new THREE.LineBasicMaterial({ color: 0xe8dcff })));
   glass.add(new THREE.Mesh(new THREE.OctahedronGeometry(.1, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(ERA_COL[2]).multiplyScalar(2.2) })));
-  [plate, gear, glass].forEach((m, i) => { lantern.add(m); shards.push({ m, a: i / 3 * 6.283, r: 4.2, y: 3.3, sp: .22, spin: i === 1 ? 1 : .7 }); });
-  const light = new THREE.PointLight(0xdbe9ff, 110, 22, 2); light.position.y = 3.6; light.castShadow = !LOWQ; light.shadow.mapSize.set(MOBILE ? 512 : 1024, MOBILE ? 512 : 1024); light.shadow.bias = -.002; light.shadow.camera.near = .5; light.shadow.camera.far = 30; lantern.add(light);
+  [plate, gear, glass].forEach((m, i) => { lantern.add(m); shards.push({ m, a: i / 3 * 6.283, r: 3.8, y: 2.75, sp: .22, spin: i === 1 ? 1 : .7 }); });
+  const light = new THREE.PointLight(0xdbe9ff, 110, 22, 2); light.position.y = 3.0; light.castShadow = !LOWQ; light.shadow.mapSize.set(MOBILE ? 512 : 1024, MOBILE ? 512 : 1024); light.shadow.bias = -.002; light.shadow.camera.near = .5; light.shadow.camera.far = 30; lantern.add(light);
   lantern.userData = { bulb: light, light }; scene.add(lantern);
 }
 const _ec = new THREE.Color(), _ec2 = new THREE.Color();
 function tickShards(t) {
-  for (const s of shards) { const a = s.a + t * s.sp; s.m.position.set(Math.cos(a) * s.r, s.y + Math.sin(t * 1.1 + s.a * 3) * .12, Math.sin(a) * s.r * .8); s.m.rotation.y = t * s.spin + s.a; s.m.rotation.x = .12 * Math.sin(t * .8 + s.a); }
+  for (const s of shards) { const a = s.a + t * s.sp; s.m.position.set(Math.cos(a) * s.r, s.y + Math.sin(t * 1.1 + s.a * 3) * .12, Math.sin(a) * s.r * .55); s.m.rotation.y = t * s.spin + s.a; s.m.rotation.x = .12 * Math.sin(t * .8 + s.a); }
   const k = (t / 8) % 3, i = Math.floor(k), f = k - i; _ec.setHex(ERA_COL[i % 3]); _ec2.setHex(ERA_COL[(i + 1) % 3]); _ec.lerp(_ec2, f).lerp(_ec2.setHex(0xe6f2ff), .65); lantern.userData.light.color.copy(_ec);
 }
 
