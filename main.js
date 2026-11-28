@@ -107,30 +107,46 @@ function buildWorld(zi) {
   if (grassMesh) { scene.remove(grassMesh); grassMesh.material.dispose(); grassMesh.dispose(); }
   grassMesh = makeGrass(zi); scene.add(grassMesh);
 }
-// floating embers around the lantern
+// 파편 가루(시대별 색)
 const emberGeo = new THREE.BufferGeometry(); const EN = 140; const emberPos = new Float32Array(EN * 3); const emberSeed = [];
 for (let i = 0; i < EN; i++) { emberSeed.push({ a: Math.random() * 6.28, r: 1 + Math.random() * 9, y: Math.random() * 6, v: .3 + Math.random() * .7 }); }
 emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
-const embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({ color: 0xffb455, size: .12, transparent: true, opacity: .85, depthWrite: false })); scene.add(embers);
+{ const ec = new Float32Array(EN * 3), tc = new THREE.Color(); for (let i = 0; i < EN; i++) { tc.setHex([0xffb35a, 0x5fe6ff, 0xb48cff][i % 3]); ec.set([tc.r, tc.g, tc.b], i * 3); } emberGeo.setAttribute('color', new THREE.BufferAttribute(ec, 3)); }
+const embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({ vertexColors: true, size: .08, transparent: true, opacity: .6, depthWrite: false })); scene.add(embers);
 function tickEmbers(t, dt) { for (let i = 0; i < EN; i++) { const e = emberSeed[i]; e.y += e.v * dt; if (e.y > 7) e.y = 0; emberPos[i * 3] = Math.cos(e.a + t * .1 * e.v) * e.r; emberPos[i * 3 + 1] = e.y; emberPos[i * 3 + 2] = Math.sin(e.a + t * .1 * e.v) * e.r; } emberGeo.attributes.position.needsUpdate = true; }
-// lantern
+// 시대의 파편: 세 시대의 유물 조각(중세 금속편, 현대 기계편, 미래 유리편)이 파티 위를 천천히 돈다. 영웅을 가리지 않게 머리 위 높이에 둔다.
+const ERA_COL = [0xffb35a, 0x5fe6ff, 0xb48cff];
 const lantern = new THREE.Group();
+const shards = [];
 {
-  // 내 설계: 주철 가로등. 받침, 가는 기둥, 장식 링, 유리 상자형 등롱과 지붕, 그리고 빛나는 불꽃 심지.
-  const iron = new THREE.MeshStandardMaterial({ color: 0x1f2024, roughness: .55, metalness: .7 }), add = (g, y, m = iron) => { const o = new THREE.Mesh(g, m); o.position.y = y; lantern.add(o); return o; };
-  add(new THREE.CylinderGeometry(.42, .52, .25, 10), .12); add(new THREE.CylinderGeometry(.26, .36, .35, 10), .42);
-  add(new THREE.CylinderGeometry(.075, .11, 2.9, 8), 1.95);
-  for (const y of [.8, 1.7, 2.7]) add(new THREE.TorusGeometry(.13, .035, 6, 14), y).rotation.x = Math.PI / 2;
-  add(new THREE.CylinderGeometry(.34, .2, .22, 8), 3.5); // 등롱 받침
-  const glass = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc766).multiplyScalar(1.5), transparent: true, opacity: .92 });
-  add(new THREE.BoxGeometry(.42, .6, .42), 3.9, glass);
-  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.05, .66, .05), iron); b.position.set(x * .22, 3.9, z * .22); lantern.add(b); }
-  add(new THREE.ConeGeometry(.42, .34, 4), 4.4).rotation.y = Math.PI / 4; add(new THREE.SphereGeometry(.06, 8, 6), 4.62);
-  const flame = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe0a0).multiplyScalar(2.2) })); flame.scale.y = 1.5; flame.position.y = 3.85; lantern.add(flame);
-  const bulb = flame;
-  const light = new THREE.PointLight(0xffa860, 110, 22, 2); light.position.y = 3.9; light.castShadow = !LOWQ; light.shadow.mapSize.set(MOBILE ? 512 : 1024, MOBILE ? 512 : 1024); light.shadow.bias = -.002; light.shadow.camera.near = .5; light.shadow.camera.far = 30; lantern.add(light);
-  lantern.userData = { bulb, light };
-  lantern.scale.setScalar(.74); scene.add(lantern);
+  // 중세 금속편: 방패 모양 철판과 호박색 가장자리
+  const sh = new THREE.Shape(); sh.moveTo(-.2, .26); sh.lineTo(.2, .26); sh.lineTo(.2, -.04); sh.quadraticCurveTo(.2, -.2, 0, -.34); sh.quadraticCurveTo(-.2, -.2, -.2, -.04); sh.closePath();
+  const plateGeo = new THREE.ExtrudeGeometry(sh, { depth: .07, bevelEnabled: true, bevelSize: .025, bevelThickness: .02, bevelSegments: 1 }); plateGeo.translate(0, 0, -.035);
+  const plate = new THREE.Group();
+  plate.add(new THREE.Mesh(plateGeo, new THREE.MeshStandardMaterial({ color: 0x4a4e57, roughness: .4, metalness: .85, emissive: 0x55300c, emissiveIntensity: .8 })));
+  const rim = new THREE.LineSegments(new THREE.EdgesGeometry(plateGeo, 20), new THREE.LineBasicMaterial({ color: new THREE.Color(ERA_COL[0]).multiplyScalar(1.6) })); plate.add(rim);
+  const cross = new THREE.Mesh(new THREE.BoxGeometry(.06, .3, .09), new THREE.MeshBasicMaterial({ color: new THREE.Color(ERA_COL[0]).multiplyScalar(1.6) })); cross.position.y = .02; plate.add(cross);
+  const cross2 = cross.clone(); cross2.scale.set(2.6, .3, 1); cross2.position.y = .1; plate.add(cross2);
+  // 현대 기계편: 톱니바퀴와 청록 코어
+  const gs = new THREE.Shape(), N = 8; for (let i = 0; i < N * 2; i++) { const a = i / (N * 2) * Math.PI * 2, r = i % 2 ? .22 : .3, a2 = a + Math.PI / (N * 2) * .5; gs.lineTo(Math.cos(a) * r, Math.sin(a) * r); gs.lineTo(Math.cos(a2) * r, Math.sin(a2) * r); }
+  gs.closePath(); const hole = new THREE.Path(); hole.absarc(0, 0, .09, 0, Math.PI * 2, true); gs.holes.push(hole);
+  const gearGeo = new THREE.ExtrudeGeometry(gs, { depth: .08, bevelEnabled: false }); gearGeo.translate(0, 0, -.04);
+  const gear = new THREE.Group();
+  gear.add(new THREE.Mesh(gearGeo, new THREE.MeshStandardMaterial({ color: 0x8b939e, roughness: .35, metalness: .9, emissive: 0x06303a, emissiveIntensity: .8 })));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.14, .018, 6, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(ERA_COL[1]).multiplyScalar(1.8) })); gear.add(ring);
+  // 미래 유리편: 투명한 이면체와 안쪽 보라 코어
+  const glass = new THREE.Group();
+  glass.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.27, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(ERA_COL[2]).multiplyScalar(1.2), transparent: true, opacity: .32, depthWrite: false })));
+  glass.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(.27, 0)), new THREE.LineBasicMaterial({ color: 0xe8dcff })));
+  glass.add(new THREE.Mesh(new THREE.OctahedronGeometry(.1, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(ERA_COL[2]).multiplyScalar(2.2) })));
+  [plate, gear, glass].forEach((m, i) => { lantern.add(m); shards.push({ m, a: i / 3 * 6.283, r: 4.2, y: 3.3, sp: .22, spin: i === 1 ? 1 : .7 }); });
+  const light = new THREE.PointLight(0xdbe9ff, 110, 22, 2); light.position.y = 3.6; light.castShadow = !LOWQ; light.shadow.mapSize.set(MOBILE ? 512 : 1024, MOBILE ? 512 : 1024); light.shadow.bias = -.002; light.shadow.camera.near = .5; light.shadow.camera.far = 30; lantern.add(light);
+  lantern.userData = { bulb: light, light }; scene.add(lantern);
+}
+const _ec = new THREE.Color(), _ec2 = new THREE.Color();
+function tickShards(t) {
+  for (const s of shards) { const a = s.a + t * s.sp; s.m.position.set(Math.cos(a) * s.r, s.y + Math.sin(t * 1.1 + s.a * 3) * .12, Math.sin(a) * s.r * .8); s.m.rotation.y = t * s.spin + s.a; s.m.rotation.x = .12 * Math.sin(t * .8 + s.a); }
+  const k = (t / 8) % 3, i = Math.floor(k), f = k - i; _ec.setHex(ERA_COL[i % 3]); _ec2.setHex(ERA_COL[(i + 1) % 3]); _ec.lerp(_ec2, f).lerp(_ec2.setHex(0xe6f2ff), .65); lantern.userData.light.color.copy(_ec);
 }
 
 // ---------- assets ----------
@@ -180,7 +196,7 @@ function computeSynergy(ids) {
   if (cnt.medieval >= 2) { S.hp *= cnt.medieval >= 3 ? 1.3 : 1.12; S.regen += cnt.medieval >= 3 ? 1.5 : .5; S.chips.push(`중세 ${cnt.medieval}: 체력/회복`); }
   if (cnt.modern >= 2) { S.rate *= cnt.modern >= 3 ? 1.25 : 1.1; S.dmg *= cnt.modern >= 3 ? 1.1 : 1; S.chips.push(`현대 ${cnt.modern}: 공속/치명`); }
   if (cnt.space >= 2) { S.cdr *= cnt.space >= 3 ? .7 : .85; S.aoe *= cnt.space >= 3 ? 1.25 : 1.1; S.chips.push(`우주 ${cnt.space}: 쿨다운/범위`); }
-  if (cnt.medieval && cnt.modern && cnt.space) { S.gold *= 1.2; S.dmg *= 1.05; S.chips.push('등불 연합: 엠버 +20%, 피해 +5%'); }
+  if (cnt.medieval && cnt.modern && cnt.space) { S.gold *= 1.2; S.dmg *= 1.05; S.chips.push('파편 연합: 엠버 +20%, 피해 +5%'); }
   if (roles.tank && roles.aura) { S.taken *= .85; S.chips.push('방패+오라: 받는 피해 -15%'); }
   if (roles.control && roles.caster) { S.aoe *= 1.25; S.chips.push('제어+마법: 범위 피해 +25%'); }
   if ((roles.engineer || roles.trapper) && roles.tank) { S.turret *= 1.3; S.chips.push('설치+방패: 설치물 +30%'); }
@@ -189,7 +205,7 @@ function computeSynergy(ids) {
 }
 
 // ---------- menu ----------
-const SKILL_DESC = { barrier: '등불 방벽: 4초간 파티 전체 받는 피해 -50%', heal: '치유: 파티와 등불을 회복', aoe: '범위 마법: 적 무리에 광역 피해와 감속', pull: '중력장: 적을 끌어당기고 늦춤', turret: '포탑 설치: 일정 시간 자동 사격', trap: '함정 설치: 밟으면 폭발하며 감속', volley: '연속 사격: 여러 발을 연달아 발사', dash: '돌진 타격: 적에게 뛰어들어 범위 피해', aura: '지휘 오라: 파티 공격 속도 +25% (5초)', gold: '보급' };
+const SKILL_DESC = { barrier: '파편 방벽: 4초간 파티 전체 받는 피해 -50%', heal: '치유: 파티와 파편을 회복', aoe: '범위 마법: 적 무리에 광역 피해와 감속', pull: '중력장: 적을 끌어당기고 늦춤', turret: '포탑 설치: 일정 시간 자동 사격', trap: '함정 설치: 밟으면 폭발하며 감속', volley: '연속 사격: 여러 발을 연달아 발사', dash: '돌진 타격: 적에게 뛰어들어 범위 피해', aura: '지휘 오라: 파티 공격 속도 +25% (5초)', gold: '보급' };
 let eraTab = 'all';
 function renderMenu() {
   $('contBtn').classList.toggle('hidden', !save.run); if (save.run) $('contBtn').textContent = `이어하기 (스테이지 ${save.run.wave} · Lv${save.run.level})`;
@@ -257,19 +273,19 @@ const STORY = {
   // who: 영웅 id, null: 나레이션. 해당 영웅이 파티에 없으면 그 대사는 alt(중립 나레이션)로 바꾸고, alt가 없으면 생략한다(다른 영웅이 대신 말하지 않음). 모든 대사는 자체 작성.
   intro: [
     { who: null, t: '세 시대가 한 하늘 아래 겹친 밤. 갈라진 하늘 틈, 균열에서 쏟아진 어둠이 모든 불빛을 삼키고 있었다.' },
-    { who: 'w_medieval', t: '마지막 등불이 아직 켜져 있다. 이 불이 꺼지면 돌아갈 길도 같이 사라진다.', alt: '마지막 등불이 아직 켜져 있었다. 이 불이 꺼지면 돌아갈 길도 같이 사라질 것이다.' },
+    { who: 'w_medieval', t: '마지막 파편이 아직 빛나고 있다. 이 빛이 꺼지면 돌아갈 길도 같이 사라진다.', alt: '마지막 파편이 아직 빛나고 있었다. 이 빛이 꺼지면 돌아갈 길도 같이 사라질 것이다.' },
     { who: 'm_farmer', t: '성벽이 있던 자리에 철골이 서 있고, 그 위로 별이 부서지고 있어요. 대체 몇 개의 세계가 섞인 거죠?' },
     { who: 'w_soldier', t: '균열의 가장자리는 세 가지 빛깔로 울고 있어. 전부 따라가 보면 중심에 닿을 거야.', alt: '균열의 가장자리가 세 가지 빛깔로 울고 있었다. 따라가 보면 중심에 닿을 것 같았다.' },
-    { who: 'm_king', t: '재가 된 왕국의 왕으로서 명한다. 등불을 지켜라. 그리고 균열의 끝까지 가자.', alt: '누군가 말했다. 등불을 지키고, 균열의 끝까지 가자고.' },
+    { who: 'm_king', t: '재가 된 왕국의 왕으로서 명한다. 파편을 지켜라. 그리고 균열의 끝까지 가자.', alt: '누군가 말했다. 파편을 지키고, 균열의 끝까지 가자고.' },
   ],
-  // 장면 전환: 보스 등장 전, 첫 길목 등불을 밝힌 뒤. 각 장면은 한 번만 나온다(save.story[key]).
+  // 장면 전환: 보스 등장 전, 첫 길목에서 파편을 공명시킨 뒤. 각 장면은 한 번만 나온다(save.story[key]).
   boss_ogre_pre: [
     { who: null, t: '길 한가운데, 균열에서 떨어진 거인이 돌 같은 어깨를 들썩이며 일어섰다.' },
-    { who: 'w_medieval', t: '균열에서 떨어진 놈이군. 등불 앞에서 물러서면 이 길은 여기서 끝이다.', alt: '등불 앞에서 물러서면 이 길은 여기서 끝난다. 모두가 그것을 알았다.' },
+    { who: 'w_medieval', t: '균열에서 떨어진 놈이군. 파편 앞에서 물러서면 이 길은 여기서 끝이다.', alt: '파편 앞에서 물러서면 이 길은 여기서 끝난다. 모두가 그것을 알았다.' },
     { who: 'w_soldier', t: '머리부터 노릴게. 앞은 부탁해.' },
   ],
   boss_ogre_post: [
-    { who: null, t: '거인이 쓰러진 자리에서 재가 흩어지고, 길목의 등불이 조용히 다시 불을 받았다.' },
+    { who: null, t: '거인이 쓰러진 자리에서 재가 흩어지고, 길목의 파편이 조용히 다시 빛을 받았다.' },
     { who: 'm_farmer', t: '불이 따뜻해졌어요. 다들 상처를 보여 주세요, 이번엔 제대로 감아 드릴게요.' },
     { who: 'm_king', t: '쉬는 건 이 불이 켜져 있는 동안뿐이다. 날이 밝기 전에 다음 길목까지 간다.', alt: '쉴 수 있는 건 이 불이 켜져 있는 동안뿐이었다. 날이 밝기 전에 다음 길목까지 가야 했다.' },
   ],
@@ -281,12 +297,12 @@ const STORY = {
   boss_mech_pre: [
     { who: null, t: '무너진 철골 사이에서 폐허의 기계가 눈을 떴다. 오래 꺼져 있던 붉은 빛이 다시 들어왔다.' },
     { who: 'w_soldier', t: '아직 움직이다니. 이 균열은 시대를 가리지 않는군.' },
-    { who: 'm_king', t: '쇠로 된 적이라도 등불은 꺼뜨리지 못한다. 진형을 유지하라.', alt: '쇠로 된 적이라도 등불은 꺼뜨리지 못한다. 일행은 진형을 유지했다.' },
+    { who: 'm_king', t: '쇠로 된 적이라도 파편의 빛은 꺼뜨리지 못한다. 진형을 유지하라.', alt: '쇠로 된 적이라도 파편의 빛은 꺼뜨리지 못한다. 일행은 진형을 유지했다.' },
   ],
   boss_mech_post: [
-    { who: null, t: '붉은 빛이 꺼지고, 철골 사이로 바람이 지나갔다. 균열은 아직 닫히지 않았다. 등불이 한 뼘 더 먼 곳을 비추었다.' },
+    { who: null, t: '붉은 빛이 꺼지고, 철골 사이로 바람이 지나갔다. 균열은 아직 닫히지 않았다. 파편이 한 뼘 더 먼 곳을 비추었다.' },
     { who: 'm_king', t: '여기까지가 첫 길이다. 균열은 더 깊은 곳으로 이어진다. 다음 원정을 준비하라.', alt: '여기까지가 첫 길이었다. 균열은 더 깊은 곳으로 이어지고 있었다. 일행은 다음 원정을 준비했다.' },
-    { who: 'w_medieval', t: '등불이 남아 있는 한 길도 남아 있다. 다시 나서자.', alt: '등불이 남아 있는 한, 길도 남아 있었다.' },
+    { who: 'w_medieval', t: '파편이 남아 있는 한 길도 남아 있다. 다시 나서자.', alt: '파편이 남아 있는 한, 길도 남아 있었다.' },
   ],
 };
 let CINE = null;
@@ -398,7 +414,7 @@ function updateHUD() {
   $('flareBtn').textContent = G.flare >= 1 ? '플레어 발사!' : `플레어 ${Math.floor((G.flare || 0) * 100)}%`; $('flareBtn').classList.toggle('ready', G.flare >= 1);
   $('wave').textContent = G.wave; $('kills').textContent = G.kills; $('embers').textContent = G.earned;
   $('lanternFill').style.width = Math.min(100, G.packsDone / 4 * 100) + '%';
-  $('lanternTxt').textContent = `${ZONES[Math.max(0, Math.floor((G.wave - 1) / 5)) % 5].name} · 불꽃 ×${G.flames} · ${Math.min(G.packNo, 3)}/3 무리${G.packsDone >= 4 ? ' · 보스 격파' : ''} · Lv${G.level} (${Math.floor(G.xp)}/${xpNeed(G.level)})`;
+  $('lanternTxt').textContent = `${ZONES[Math.max(0, Math.floor((G.wave - 1) / 5)) % 5].name} · 파편 ×${G.flames} · ${Math.min(G.packNo, 3)}/3 무리${G.packsDone >= 4 ? ' · 보스 격파' : ''} · Lv${G.level} (${Math.floor(G.xp)}/${xpNeed(G.level)})`;
   G.heroes.forEach(h => { h.ui.classList.toggle('dead', !h.alive); h.ui.querySelector('.hp').style.width = Math.max(0, h.hp / h.maxhp * 100) + '%'; const cdv = 1 - Math.max(0, h.skCd) / (h.def.skill.cd * G.S.cdr * G.bonus.cdr); h.ui.querySelector('.cd').style.width = Math.min(100, cdv * 100) + '%'; });
   $('modeBtn').textContent = manual ? '수동 (Space)' : '위임 (Space)';
   if (G.boss && G.boss.alive) { $('bossBar').classList.remove('hidden'); $('bossName').textContent = G.boss.def.name; $('bossFill').style.width = Math.max(0, G.boss.hp / G.boss.maxhp * 100) + '%'; } else $('bossBar').classList.add('hidden');
@@ -476,7 +492,7 @@ function stageFlow(dt) {
     if (!alive.length && !G.spawnQ.length) {
       G.heroes.forEach(h => { if (!h.alive) { h.alive = true; h.hp = h.maxhp * .4; h.inst.wrap.visible = true; play(h.inst, h.clips.idle); } else h.hp = Math.min(h.maxhp, h.hp + h.maxhp * Math.min(.4, .03 + .025 * G.camp.dress)); });
       G.waveActive = false; G.stT = 0; G.packsDone++; if (save.autoCamp) autoCamp(); campHint();
-      if (G.state === 'boss') { G.boss = null; G.packsDone = 4; G.state = 'relight'; G.maxStage = Math.max(G.maxStage, G.wave); toast('길목의 등불에 불을 붙입니다'); G.postBeat = false; G.heroes.forEach(h => { h.alive = true; h.hp = h.maxhp; h.inst.wrap.visible = true; }); G.tonics = maxTonics(); }
+      if (G.state === 'boss') { G.boss = null; G.packsDone = 4; G.state = 'relight'; G.maxStage = Math.max(G.maxStage, G.wave); toast('길목의 파편을 공명시킵니다'); G.postBeat = false; G.heroes.forEach(h => { h.alive = true; h.hp = h.maxhp; h.inst.wrap.visible = true; }); G.tonics = maxTonics(); }
       else { G.state = 'breather'; }
     }
   } else if (G.state === 'breather') {
@@ -504,7 +520,7 @@ function spawnEnemy(key) {
   G.enemies.push(e); if (d.boss) G.boss = e; return e;
 }
 function nearest(list, p, maxd = 1e9) { let b = null, bd = maxd; for (const o of list) { if (o.alive === false) continue; const dd = o.pos.distanceTo(p); if (dd < bd) { bd = dd; b = o; } } return b; }
-// ---------- 등불 반경 / 램프유 / 플레어 (원작 규칙을 참고한 독립 구현) ----------
+// ---------- 파편 반경 / 램프유 / 플레어 (원작 규칙을 참고한 독립 구현) ----------
 const lightCarrier = () => G.heroes.find(h => h.alive) || G.heroes[0];
 const cardLv = id => (G.cardStack && G.cardStack[id]) || 0;
 const lightRadius = () => 9 * (1 + .06 * G.camp.oil + .15 * cardLv('p:light')) * (.72 + .0933 * G.flames);
@@ -515,7 +531,7 @@ function fireFlare() {
   const dmg = G.heroes.reduce((a, h) => a + ((h.def.dmg || 0) * G.bonus.atk * (h.mul || 1) * (h.gm ? h.gm.atk : 1) * G.S.dmg), 0) * 1.5 * pf;
   G.enemies.forEach(e => { if (e.alive && Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z) < r) damageEnemy(e, dmg); });
   G.heroes.forEach(h => { if (h.alive) h.hp = Math.min(h.maxhp, h.hp + h.maxhp * .1); });
-  ring(c.pos, r, 0xffb860, .7); try { fxPlay('light', c.pos, Math.min(.8, Math.max(.5, r / 14))); } catch (e) { } toast('등불 플레어!'); return true;
+  ring(c.pos, r, 0x9fdcff, .7); try { fxPlay('light', c.pos, Math.min(.8, Math.max(.5, r / 14))); } catch (e) { } toast('파편 플레어!'); return true;
 }
 function damageEnemy(e, dmg, noLight) {
   if (!e.alive) return; if (!noLight && inLight(e.pos)) dmg *= 1 + .02 * G.camp.oil + .04; e.hp -= dmg; e.hitFlash = .12; dmgText(e.pos, dmg); try { fxHit(e, dmg); } catch (er) { }
@@ -529,7 +545,7 @@ function dmgText(pos, dmg) {
   dmgLayer.appendChild(el); requestAnimationFrame(() => { el.style.transform = 'translateY(-26px)'; el.style.opacity = 0; }); setTimeout(() => el.remove(), 650);
 }
 function damageHero(h, dmg) {
-  if (!h.alive) return; h.hp -= dmg * G.S.taken * (h.gm ? h.gm.ward : 1) * (h.shield > 0 ? .5 : 1); // 등불 방벽: 지속시간 동안 받는 피해 50%(내 설계, 이전엔 배선 누락)
+  if (!h.alive) return; h.hp -= dmg * G.S.taken * (h.gm ? h.gm.ward : 1) * (h.shield > 0 ? .5 : 1); // 파편 방벽: 지속시간 동안 받는 피해 50%(내 설계, 이전엔 배선 누락)
   if (h.hp <= 0) { h.hp = 0; h.alive = false; h.downT = 20; G.st.downs++; play(h.inst, h.clips.die, { loop: false }); }
   else if (h.busy <= 0 && Math.random() < .15) { h.busy = .4; play(h.inst, h.clips.hit, { loop: false }); }
 }
@@ -647,7 +663,7 @@ function end(win) {
   let retryStop = null, retryDone = false;
   const armRetry = () => { if (retryStop) retryStop(); retryStop = countdown(m, 8, () => { if (!retryDone && save.autoRetry && G && G.over) { retryDone = true; startGame(); } }, '자동으로 다시 출정 (화면을 누르면 멈춤)'); };
   const render = () => {
-    m.innerHTML = `<h1>등불이 꺼졌습니다</h1><p>도달 스테이지 ${G.maxStage} · 레벨 ${G.level} · 처치 ${G.kills} · 유물 ${G.relics} · 획득 엠버 ${gain}</p><p>보유 엠버 <b>${save.embers}</b> (영구 강화: 다음 런부터 계속 적용)</p>` +
+    m.innerHTML = `<h1>파편의 빛이 꺼졌습니다</h1><p>도달 스테이지 ${G.maxStage} · 레벨 ${G.level} · 처치 ${G.kills} · 유물 ${G.relics} · 획득 엠버 ${gain}</p><p>보유 엠버 <b>${save.embers}</b> (영구 강화: 다음 런부터 계속 적용)</p>` +
       BOONS.map(b => { const lv = boonLv(b[0]), mx = lv >= b[4]; return `<button class="opt" data-b="${b[0]}" ${mx || save.embers < boonCost(b[0]) ? 'disabled' : ''}><b>${b[1]}</b> ${lv}/${b[4]}<br>${b[2]} · ${mx ? '최대' : '비용 ' + boonCost(b[0])}</button>`; }).join('') +
       '<br><button class="mbtn" id="again">다시 출정</button><div class="endrow"><button class="ghost" id="arBtn"></button><button class="ghost" id="tomenu">영웅 선택으로</button></div><p id="cd" style="opacity:.7;font-size:12px;margin:10px 0 0"></p>';
     const ar = $('arBtn'); ar.textContent = '자동 재도전: ' + (save.autoRetry ? '켜짐' : '꺼짐'); ar.onclick = e => { e.stopPropagation(); save.autoRetry = !save.autoRetry; persist(); render(); if (save.autoRetry) armRetry(); else if (retryStop) retryStop(); };
@@ -690,13 +706,13 @@ function dropLoot(e) {
   }
 }
 // ---------- 은화로 캠프 자동 강화 ----------
-const CAMP = [['whet', '숫돌', '공격력', 8, 45, 1], ['dress', '붕대', '체력', 8, 45, 1.05], ['oil', '램프유', '등불 반경과 빛 속 회복/피해', 6, 60, 1.5], ['tonic', '탕약', '탕약 개수와 회복량', 1, 70, 1.7]];
+const CAMP = [['whet', '숫돌', '공격력', 8, 45, 1], ['dress', '붕대', '체력', 8, 45, 1.05], ['oil', '공명액', '파편 반경과 빛 속 회복/피해', 6, 60, 1.5], ['tonic', '탕약', '탕약 개수와 회복량', 1, 70, 1.7]];
 const campCost = id => { const c = CAMP.find(x => x[0] === id); return Math.round(c[4] * Math.pow(1.42, G.camp[id])); };
 function buyCamp(id) {
   const c = CAMP.find(x => x[0] === id), n = G.camp[id]; if (G.earned < campCost(id)) return false; G.earned -= campCost(id); G.camp[id]++;
   if (id === 'whet') G.bonus.atk *= (1 + .08 * (n + 1)) / (1 + .08 * n);
   else if (id === 'dress') { const k = (1 + .08 * (n + 1)) / (1 + .08 * n); G.heroes.forEach(h => { h.maxhp *= k; h.hp *= k; }); }
-  else if (id === 'oil') { /* 등불 반경/빛 속 효과는 G.camp.oil에서 직접 계산 */ }
+  else if (id === 'oil') { /* 파편 반경/빛 속 효과는 G.camp.oil에서 직접 계산 */ }
   else G.tonics = Math.min(maxTonics(), G.tonics + 1);
   toast(`캠프: ${c[1]} ${G.camp[id]}`);
 }
@@ -776,7 +792,7 @@ function cardPool() {
   pool.push({ id: 'p:dmg', name: '날 선 칼날', desc: '파티 전체 공격력 +10%', apply: G => G.bonus.atk *= 1.1 });
   pool.push({ id: 'p:hp', name: '단련', desc: '파티 전체 체력 +12%', apply: G => G.heroes.forEach(h => { h.maxhp *= 1.12; h.hp *= 1.12; }) });
   pool.push({ id: 'p:haste', name: '빠른 행군', desc: '파티 전체 공격 속도 +7%', apply: G => G.bonus.rate *= 1.07 });
-  pool.push({ id: 'p:light', name: '밝은 등불', desc: '등불 반경 +15%', apply: G => {} });
+  pool.push({ id: 'p:light', name: '밝은 파편', desc: '파편 반경 +15%', apply: G => {} });
   pool.push({ id: 'p:flare', name: '가득 찬 저장고', desc: '플레어 충전 +30%, 위력 +30%', apply: G => {} });
   pool.push({ id: 'p:gold', name: '약탈꾼', desc: '획득 은화 +25%', apply: G => G.bonus.gold *= 1.25 });
   const roles = [...new Set(G.heroes.map(h => h.def.role))];
@@ -874,7 +890,7 @@ function update(dt) {
       const c = lightCarrier(), inR = live.filter(e => Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z) < lightRadius()).length, ph = G.heroes.reduce((a, h) => a + (h.alive ? h.hp : 0), 0) / Math.max(1, G.heroes.reduce((a, h) => a + h.maxhp, 0));
       if (inR >= Math.min(5, Math.max(3, live.length)) || (G.boss && G.boss.alive && (G.boss.swing || ph < .5)) || G.heroes.some(h => h.alive && h.hp < h.maxhp * .25)) fireFlare();
     }
-    if (!G.lightMesh) { const m = new THREE.Mesh(new THREE.RingGeometry(.994, 1, 96), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: .09, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; scene.add(m); G.lightMesh = m; }
+    if (!G.lightMesh) { const m = new THREE.Mesh(new THREE.RingGeometry(.994, 1, 96), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: .09, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; scene.add(m); G.lightMesh = m; }
     const lc = lightCarrier(); if (lc) { G.lightMesh.position.set(lc.pos.x, .06, lc.pos.z); G.lightMesh.scale.setScalar(lightRadius()); G.lightMesh.material.opacity = G.flare >= 1 ? .3 : .09; } }
   if (G.waveActive && G.spawnQ.length) { G.spawnT -= dt; if (G.spawnT <= 0) { const k = G.spawnQ.shift(); spawnEnemy(k); G.spawnT = Math.max(.25, .8 - G.wave * .02); } }
   const living = G.heroes.filter(h => h.alive);
@@ -948,13 +964,13 @@ function update(dt) {
   G.turrets = G.turrets.filter(t => { if (t.life <= 0) scene.remove(t.mesh); return t.life > 0; });
   // fx
   stepFx(dt);
-  if (!G.over && G.state !== 'wipe' && G.state !== 'init' && living.length === 0 && G.heroes.length) { G.state = 'wipe'; G.stT = 0; G.flames--; toast(G.flames > 0 ? '불꽃이 하나 꺼졌습니다' : '마지막 불꽃이 꺼졌습니다'); }
+  if (!G.over && G.state !== 'wipe' && G.state !== 'init' && living.length === 0 && G.heroes.length) { G.state = 'wipe'; G.stT = 0; G.flames--; toast(G.flames > 0 ? '파편 하나가 빛을 잃었습니다' : '마지막 파편이 빛을 잃었습니다'); }
   // lantern glow
   const pulse = .85 + Math.sin(G.t * 3) * .1; lantern.userData.light.intensity = 110 * pulse * (.72 + .0933 * Math.max(0, G.flames));
   { const c = new THREE.Vector3(); let n = 0; living.forEach(h => { c.add(h.pos); n++; }); if (n) { c.multiplyScalar(.75 / n); c.x += PORT ? 1.5 : 3; camTarget.lerp(c, Math.min(1, dt * 3)); camera.position.copy(camTarget).add(camOff); camera.lookAt(camTarget.x, .5, camTarget.z + 1); } }
   { const rem = G.W - SZ * Math.round(G.W / SZ); world.position.x = -rem; if (grassMesh) grassMesh.position.x = -rem; const ox = G.W / SZ + .5; groundMat.map.offset.set(ox, .5); groundMat.roughnessMap.offset.set(ox, .5); }
-  lantern.position.set(-1.8, 0, CEN.z); embers.position.copy(lantern.position);
-  tickEmbers(G.t, dt);
+  { const c2 = new THREE.Vector3(); let n2 = 0; G.heroes.forEach(h => { if (h.alive) { c2.add(h.pos); n2++; } }); const tx = n2 ? c2.x / n2 : -1.8, tz = n2 ? c2.z / n2 : CEN.z; if (!lantern.userData.init) { lantern.position.set(tx, 0, tz); lantern.userData.init = 1; } lantern.position.x += (tx - lantern.position.x) * Math.min(1, dt * 3); lantern.position.z += (tz - lantern.position.z) * Math.min(1, dt * 3); }
+  embers.position.copy(lantern.position); tickShards(G.t); tickEmbers(G.t, dt);
   updateHUD();
 }
 
