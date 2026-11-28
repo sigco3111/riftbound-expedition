@@ -10,6 +10,9 @@ const PAL = [ // per zone: grass rgb, mud rgb, puddle rgb
   { gr: [44, 40, 60], mud: [80, 68, 92], pud: [34, 30, 74] },
   { gr: [56, 36, 52], mud: [96, 60, 84], pud: [60, 24, 66] },
   { gr: [70, 60, 30], mud: [92, 78, 54], pud: [58, 48, 28] },
+  { gr: [30, 42, 48], mud: [64, 66, 74], pud: [30, 62, 70] },
+  { gr: [36, 56, 64], mud: [92, 106, 118], pud: [44, 90, 104] },
+  { gr: [40, 62, 38], mud: [86, 80, 58], pud: [60, 78, 44] },
 ];
 const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
 const md = (a, n) => ((a % n) + n) % n;

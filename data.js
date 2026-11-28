@@ -67,4 +67,7 @@ export const ZONES = [
   { name: '추락한 정거장', sub: '우주의 파편', mix: [2, 2, 2, 1], stone: 0x56506a, car: 0x4a4a6a, hull: 0x8a90b0, glow: 0xa77be8, ground: 0x9a90c0, fog: 0x140f26, skyTop: '#0a0620', skyBot: '#3a1f5a', hemi: 0xc0a8ff, moon: 0xe0c8ff },
   { name: '뒤섞인 균열', sub: '세 시대가 겹친 곳', mix: [0, 1, 2, 3, 3], stone: 0x5a4a60, car: 0x5a3a5a, hull: 0x7a6a90, glow: 0xff5ea8, ground: 0xa088a8, fog: 0x1e0c22, skyTop: '#14061c', skyBot: '#582040', hemi: 0xffa8d8, moon: 0xffc8e0 },
   { name: '파편의 심장', sub: '마지막 파편의 자리', mix: [3, 3, 3, 0, 2], stone: 0x6a5a40, car: 0x6a5030, hull: 0xa09060, glow: 0xffd36b, ground: 0xc0a878, fog: 0x241608, skyTop: '#1a0e04', skyBot: '#6a4018', hemi: 0xffe0a0, moon: 0xfff0c0 },
+  { name: '잠긴 지하철', sub: '땅 밑으로 이어진 현대의 길', mix: [4, 4, 1, 1, 3], stone: 0x3e4650, car: 0x2f4f66, hull: 0x5a6a7a, glow: 0x39c6c0, ground: 0x7e8a96, fog: 0x0a121a, skyTop: '#04080f', skyBot: '#142636', hemi: 0x8fd0e0, moon: 0xb8e8f0 },
+  { name: '유리 숲', sub: '결정이 나무처럼 자란 곳', mix: [5, 5, 3, 3, 2], stone: 0x5a7080, car: 0x5aa0b8, hull: 0xa8c8dc, glow: 0x8ff0ff, ground: 0xb8d4e0, fog: 0x0e1c28, skyTop: '#06121e', skyBot: '#2a5470', hemi: 0xc8f0ff, moon: 0xe8fcff },
+  { name: '시간의 정원', sub: '세 시대가 뿌리내린 곳', mix: [0, 1, 2, 3, 5, 4], stone: 0x667a50, car: 0x7a7a3a, hull: 0x9aa070, glow: 0xc8ff7a, ground: 0xa8b878, fog: 0x121e0c, skyTop: '#0a1406', skyBot: '#46602a', hemi: 0xd8ffb0, moon: 0xf4ffd0 },
 ];

@@ -83,6 +83,8 @@ function makeWall(M) { const g = new THREE.Group(); g.add(box(5, 3, 1, M.stone, 
 function makeCar(M) { const g = new THREE.Group(); g.add(box(3.4, .9, 1.6, M.car, 0, .8, 0)); g.add(box(1.8, .8, 1.4, M.glass, -.2, 1.6, 0)); for (const [x, z] of [[-1.1, .8], [1.1, .8], [-1.1, -.8], [1.1, -.8]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .3, 10), M.dark); w.rotation.x = Math.PI / 2; w.position.set(x, .4, z); g.add(w); } return g; }
 function makePod(M) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.9, 3.6, 8), M.hull); b.position.y = 1.4; g.add(b); const band = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, .3, 8), M.glow); band.position.y = 2.2; g.add(band); const fin = box(.3, 2.2, 2.4, M.hull, 1.7, 1, 0); g.add(fin); return g; }
 function makeCrystal(M) { const g = new THREE.Group(); for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(.5 + Math.random() * .5, 2.5 + Math.random() * 3.5, 5), M.crystal); c.position.set((Math.random() - .5) * 2.4, 1.4, (Math.random() - .5) * 2.4); c.rotation.z = (Math.random() - .5) * .5; g.add(c); } return g; }
+function makeArch(M) { const g = new THREE.Group(); g.add(box(.9, 4.2, 1, M.stone, -2.2, 2.1, 0)); g.add(box(.9, 4.2, 1, M.stone, 2.2, 2.1, 0)); g.add(box(5.3, .9, 1.1, M.stone, 0, 4.4, 0)); g.add(box(3.4, .12, .2, M.glow, 0, 3.8, .55)); return g; } // 지하철 터널 입구
+function makeSpire(M) { const g = new THREE.Group(); for (let i = 0; i < 6; i++) { const h = 3 + Math.random() * 5; const c = new THREE.Mesh(new THREE.CylinderGeometry(.08, .32 + Math.random() * .2, h, 5), M.crystal); c.position.set((Math.random() - .5) * 2.6, h / 2, (Math.random() - .5) * 2.6); c.rotation.z = (Math.random() - .5) * .25; g.add(c); } return g; } // 유리 숲 결정 기둥
 let grassMesh = null; const groundCache = {};
 function getGround(zi) { const k = zi % ZONES.length; return groundCache[k] || (groundCache[k] = Object.assign(makeGround(k), { env: makeEnv(renderer, ZONES[k]) })); }
 function buildWorld(zi) {
@@ -90,7 +92,7 @@ function buildWorld(zi) {
   world.clear();
   const M = { stone: new THREE.MeshStandardMaterial({ color: Z.stone, roughness: 1 }), car: new THREE.MeshStandardMaterial({ color: Z.car, roughness: .7 }), glass: new THREE.MeshStandardMaterial({ color: 0x223044, roughness: .3 }), dark: new THREE.MeshStandardMaterial({ color: 0x15171d }), hull: new THREE.MeshStandardMaterial({ color: Z.hull, roughness: .5, metalness: .4 }), glow: new THREE.MeshBasicMaterial({ color: Z.glow }), crystal: new THREE.MeshStandardMaterial({ color: Z.glow, emissive: Z.glow, emissiveIntensity: .8, roughness: .3 }) };
   let seed = 11 + zi * 17; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const mk = [makeWall, makeCar, makePod, makeCrystal];
+  const mk = [makeWall, makeCar, makePod, makeCrystal, makeArch, makeSpire];
   // debris of the swallowed eras along the road: one SZ-long stretch, repeated 3 times (main.js slides it with the road)
   const spec = [];
   for (let i = 0; i < 16; i++) { const x = (rnd() - .5) * SZ; spec.push({ kind: Z.mix[Math.floor(rnd() * Z.mix.length)], x, z: roadZ(x) - (9 + rnd() * 22), ry: rnd() * 6.28, rz: (rnd() - .5) * .35, s: .9 + rnd() * .8 }); }
@@ -369,7 +371,23 @@ $('resetBtn').onclick = () => { if (confirm('저장 데이터를 지울까요?')
 
 // ---------- game ----------
 const ENY = {}; // enemy loaded defs
+// ----- 구역 전용 적: 새 모델 없이 기존 7종 모델을 쓰고, 색/크기/행동만 다르게 한다(행동: armor, charge, ranged, split, regen, bomb) -----
+const VARS = {
+  shield_skel: { base: 'skeleton', name: '방패 해골', tint: 0x9fb4d0, sc: 1.1, hp: 1.5, armor: .55 },
+  rush_rat: { base: 'rat', name: '돌격 쥐', tint: 0xff9a6a, charge: 1 },
+  spitter: { base: 'zombie', name: '독침 감염자', tint: 0x9cff7a, hp: .8, ranged: 9, cd: 2.4 },
+  splitter: { base: 'zombie', name: '분열 감염자', tint: 0xd68cff, sc: 1.25, hp: 1.6, split: 2 },
+  bomber: { base: 'rat', name: '폭주 쥐', tint: 0xffe05a, sc: 1.2, hp: .7, bomb: 1, speedK: 1.4 },
+  regen_golem: { base: 'lava', name: '재생 골렘', tint: 0x8affb0, regen: .02, armor: .8 },
+  glass_skel: { base: 'skeleton', name: '유리 해골', tint: 0xa8f0ff, hp: .55, speedK: 1.5, dmgK: 1.3 },
+};
+function enemyDef(key) {
+  const v = VARS[key]; if (!v) return ENEMIES[key];
+  const b = ENEMIES[v.base];
+  return Object.assign({}, b, v, { hp: b.hp * (v.hp || 1), speed: b.speed * (v.speedK || 1), animSpeed: b.animSpeed * (v.speedK || 1), dmg: b.dmg * (v.dmgK || 1), h: b.h * (v.sc || 1), r: b.r * (v.sc || 1), reward: Math.max(1, Math.round(b.reward * 1.3)), cd: v.cd || b.cd, reach: v.bomb ? 1.2 : b.reach });
+}
 async function preloadEnemy(key) {
+  if (VARS[key]) key = VARS[key].base;
   const d = ENEMIES[key]; if (!d) return;
   if (!d.gltf) d.gltf = await loadModel(d.file);
 }
@@ -420,7 +438,7 @@ function updateHUD() {
   $('flareBtn').textContent = G.flare >= 1 ? '플레어 발사!' : `플레어 ${Math.floor((G.flare || 0) * 100)}%`; $('flareBtn').classList.toggle('ready', G.flare >= 1);
   $('wave').textContent = G.wave; $('kills').textContent = G.kills; $('embers').textContent = G.earned;
   $('lanternFill').style.width = Math.min(100, G.packsDone / 4 * 100) + '%';
-  $('lanternTxt').textContent = `${ZONES[Math.max(0, Math.floor((G.wave - 1) / 5)) % 5].name} · 파편 ×${G.flames} · ${Math.min(G.packNo, 3)}/3 무리${G.packsDone >= 4 ? ' · 보스 격파' : ''} · Lv${G.level} (${Math.floor(G.xp)}/${xpNeed(G.level)})`;
+  $('lanternTxt').textContent = `${ZONES[Math.max(0, Math.floor((G.wave - 1) / 5)) % ZONES.length].name} · 파편 ×${G.flames} · ${Math.min(G.packNo, 3)}/3 무리${G.packsDone >= 4 ? ' · 보스 격파' : ''} · Lv${G.level} (${Math.floor(G.xp)}/${xpNeed(G.level)})`;
   G.heroes.forEach(h => { h.ui.classList.toggle('dead', !h.alive); h.ui.querySelector('.hp').style.width = Math.max(0, h.hp / h.maxhp * 100) + '%'; const cdv = 1 - Math.max(0, h.skCd) / (h.def.skill.cd * G.S.cdr * G.bonus.cdr); h.ui.querySelector('.cd').style.width = Math.min(100, cdv * 100) + '%'; });
   $('modeBtn').textContent = manual ? '수동 (Space)' : '위임 (Space)';
   if (G.boss && G.boss.alive) { $('bossBar').classList.remove('hidden'); $('bossName').textContent = G.boss.def.name; $('bossFill').style.width = Math.max(0, G.boss.hp / G.boss.maxhp * 100) + '%'; } else $('bossBar').classList.add('hidden');
@@ -443,17 +461,27 @@ addEventListener('keyup', e => keys[e.code] = false);
 // 내 설계: 전투를 길게 하려고 무리당 적 수를 늘리고(CROWD), 적 한 마리의 보상/드랍/플레어 충전은 같은 비율로 줄여 경제는 유지한다.
 const CROWD = 3.6, crowdK = e => (e.def.boss || e.def.reward >= 15) ? 1 : 1 / CROWD;
 function waveComposition(w) {
-  const q = []; const z = Math.floor((w - 1) / 5);
+  const q = []; const z = Math.floor((w - 1) / 5), zk = z % ZONES.length, inZ = (w - 1) % 5; // inZ: 구역 안 순번(0~4)
   const n = Math.round((9 + Math.floor(w * 2.2)) * CROWD);
+  // 구역별 적 구성(가중치). 앞 3개 구역은 기존 일반 적 + 구역 전용 적 1~2종, 뒤 구역은 전용 적이 더 많이 섞인다.
+  const T = [
+    [['rat', 5], ['zombie', 4], ['shield_skel', inZ >= 1 ? 3 : 0]],
+    [['rat', 3], ['zombie', 3], ['skeleton', 3], ['rush_rat', inZ >= 1 ? 4 : 2]],
+    [['zombie', 3], ['skeleton', 3], ['spitter', inZ >= 1 ? 4 : 2], ['rat', 1]],
+    [['rat', 2], ['zombie', 2], ['skeleton', 2], ['splitter', 3], ['spitter', 1]],
+    [['skeleton', 2], ['zombie', 2], ['shield_skel', 2], ['bomber', 3], ['spitter', 2]],
+    [['rush_rat', 4], ['bomber', 3], ['shield_skel', 2], ['spitter', 2]],
+    [['glass_skel', 5], ['spitter', 3], ['splitter', 2], ['shield_skel', 1]],
+    [['glass_skel', 2], ['rush_rat', 2], ['bomber', 2], ['splitter', 2], ['spitter', 2], ['shield_skel', 2], ['zombie', 1]],
+  ][zk];
+  const tot = T.reduce((a, x) => a + x[1], 0);
   for (let i = 0; i < n; i++) {
-    const r = Math.random(); let k = 'rat';
-    if (z === 0) k = r > .55 ? 'zombie' : 'rat';
-    else if (z === 1) k = r > .66 ? 'skeleton' : r > .33 ? 'zombie' : 'rat';
-    else k = r > .5 ? 'skeleton' : r > .2 ? 'zombie' : 'rat';
-    if (w < 3 && k === 'skeleton') k = 'zombie';
+    let r = Math.random() * tot, k = T[0][0]; for (const x of T) { if (r < x[1]) { k = x[0]; break; } r -= x[1]; }
+    if (w < 3 && (k === 'skeleton' || k === 'shield_skel')) k = 'zombie';
     q.push(k);
   }
-  if (w >= 3 && w % 3 === 0 && w % 5 !== 0) q.push('lava');
+  // 정예: 재생 골렘은 파편의 심장 이후 구역(4 이상)에서, 그 외엔 기존 용암 골렘
+  if (w >= 3 && w % 3 === 0 && w % 5 !== 0) q.push(zk >= 4 && zk !== 5 ? 'regen_golem' : 'lava');
   return q;
 }
 const BOSS_ORDER = ['ogre', 'trex', 'mech'];
@@ -464,7 +492,7 @@ const CEN = new THREE.Vector3(), EAST = new THREE.Vector3(1, 0, 0);
 async function beginStage() {
   G.st = { downs: 0, minHp: 1, t: 0 }; G.loot = [];
   const zi = Math.floor((G.wave - 1) / 5);
-  if (G.zone !== zi) { G.zone = zi; buildWorld(zi); if ((G.wave - 1) % 5 === 0) setTimeout(() => toast(`구역 ${zi % 5 + 1}: ${ZONES[zi % 5].name}`), 1700); }
+  if (G.zone !== zi) { G.zone = zi; buildWorld(zi); if ((G.wave - 1) % 5 === 0) setTimeout(() => toast(`구역 ${zi % ZONES.length + 1}: ${ZONES[zi % ZONES.length].name}`), 1700); }
   const all = waveComposition(G.wave), per = Math.ceil(all.length / 3);
   G.packs = [all.slice(0, per), all.slice(per, per * 2), all.slice(per * 2)];
   G.packNo = 0; G.packsDone = 0; G.spawnQ = []; G.waveActive = false; G.boss = null;
@@ -517,7 +545,8 @@ function stageFlow(dt) {
 }
 function nextWave() { G.wave++; G.state = 'init'; beginStage(); }
 function spawnEnemy(key) {
-  const d = ENEMIES[key]; const inst = makeInstance(d.gltf, d.h * 1.25, d.mode || 'y', d.yaw);
+  const d = enemyDef(key); const inst = makeInstance(d.gltf, d.h * 1.25, d.mode || 'y', d.yaw);
+  if (d.tint) { const tc = new THREE.Color(d.tint); inst.root.traverse(o => { if (o.isMesh && o.material) { const f = m => { const c = m.clone(); if (c.color) c.color.lerp(tc, .55); return c; }; o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); } }); }
   const sx = 15 + Math.random() * 5; const pos = new THREE.Vector3(sx, 0, roadZ(G.W + sx) + (Math.random() - .5) * 5);
   const sc = d.boss ? 1600 * (.6 + G.wave * .13) / d.hp : 1 + G.wave * .09; // stage bosses share one strength curve, the model only changes the look
   const early = d.boss ? 1 : 1 + .9 * Math.max(0, 6 - G.wave) / 5; // 초반 전투가 너무 짧아 스킬 연출이 안 보여서 1~5스테이지 일반 적 체력만 +90%(스테이지 1) → 0%(스테이지 6)로 감소(내 설계)
@@ -540,8 +569,8 @@ function fireFlare() {
   ring(c.pos, r, 0x9fdcff, .7); try { fxPlay('light', c.pos, Math.min(.8, Math.max(.5, r / 14))); } catch (e) { } toast('파편 플레어!'); return true;
 }
 function damageEnemy(e, dmg, noLight) {
-  if (!e.alive) return; if (!noLight && inLight(e.pos)) dmg *= 1 + .02 * G.camp.oil + .04; e.hp -= dmg; e.hitFlash = .12; dmgText(e.pos, dmg); try { fxHit(e, dmg); } catch (er) { }
-  if (e.hp <= 0) { e.alive = false; e.dying = 1; G.kills++; G.flare = Math.min(1, G.flare + (e.def.boss ? .5 : e.def.reward >= 15 ? .1 : .045 * crowdK(e)) * (1 + .3 * cardLv('p:flare'))); const gb = 1 + G.heroes.reduce((a, h) => a + (h.alive ? (h.def.goldBonus || 0) : 0), 0); const held = G.holdCount > 0 ? .8 : 1; dropLoot(e); const gRaw = e.def.reward * crowdK(e) * G.S.gold * G.bonus.gold * gb * held * (G.silverMul || 1); let gain; if (crowdK(e) === 1) gain = Math.ceil(gRaw); else { const tot = gRaw + (G.silverFrac || 0); gain = Math.floor(tot + 1e-9); G.silverFrac = tot - gain; }  /* 분수 보상은 잔여를 누적해 정수로 지급 */  G.earned += gain; addXp(Math.max(.4, e.def.reward * .9 * crowdK(e)) * Math.pow(1.13, G.wave - 1) * (G.bonus.xp || 1) * held); if (e.inst.cur) e.inst.cur.paused = true; }
+  if (!e.alive) return; if (e.def.armor) dmg *= e.def.armor; if (!noLight && inLight(e.pos)) dmg *= 1 + .02 * G.camp.oil + .04; e.hp -= dmg; e.hitFlash = .12; dmgText(e.pos, dmg); try { fxHit(e, dmg); } catch (er) { }
+  if (e.hp <= 0) { e.alive = false; e.dying = 1; G.kills++; if (e.def.split) { const at = e.pos.clone(); after(.15, () => { if (!G.enemies) return; for (let i = 0; i < e.def.split; i++) { const c = spawnEnemy('rat'); c.pos.set(at.x + (i ? .8 : -.8), 0, at.z + (Math.random() - .5)); c.inst.wrap.position.copy(c.pos); } }); } G.flare = Math.min(1, G.flare + (e.def.boss ? .5 : e.def.reward >= 15 ? .1 : .045 * crowdK(e)) * (1 + .3 * cardLv('p:flare'))); const gb = 1 + G.heroes.reduce((a, h) => a + (h.alive ? (h.def.goldBonus || 0) : 0), 0); const held = G.holdCount > 0 ? .8 : 1; dropLoot(e); const gRaw = e.def.reward * crowdK(e) * G.S.gold * G.bonus.gold * gb * held * (G.silverMul || 1); let gain; if (crowdK(e) === 1) gain = Math.ceil(gRaw); else { const tot = gRaw + (G.silverFrac || 0); gain = Math.floor(tot + 1e-9); G.silverFrac = tot - gain; }  /* 분수 보상은 잔여를 누적해 정수로 지급 */  G.earned += gain; addXp(Math.max(.4, e.def.reward * .9 * crowdK(e)) * Math.pow(1.13, G.wave - 1) * (G.bonus.xp || 1) * held); if (e.inst.cur) e.inst.cur.paused = true; }
 }
 const dmgLayer = document.createElement('div'); dmgLayer.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden'; document.body.appendChild(dmgLayer);
 function dmgText(pos, dmg) {
@@ -843,7 +872,7 @@ function offerUpgrade() {
   if (G.wave % 5 === 0) {
     const locked = HEROES.filter(h => !save.unlocked.includes(h.id)).slice(0, 3);
     locked.forEach(h => save.unlocked.push(h.id)); persist();
-    const zn = ZONES[(G.wave / 5 - 1) % 5];
+    const zn = ZONES[(G.wave / 5 - 1) % ZONES.length];
     extra += `<p class="acc">구역 클리어: ${zn.name}.${locked.length ? '<br>영웅 해금: ' + locked.map(h => h.name).join(', ') : ''}</p>`;
   }
   const dg = danger(true), rec = stewardPush();
@@ -947,12 +976,15 @@ function update(dt) {
     if (!e.alive) { e.dying -= dt * 1.4; e.inst.wrap.scale.setScalar(Math.max(.001, e.dying)); e.inst.wrap.position.y = -(1 - Math.max(0, e.dying)) * .5; continue; }
     e.atkCd -= dt; e.slow = (e.slow || 0) - dt; e.hitFlash -= dt;
     const th = nearest(living, e.pos, 60); const target = th ? th.pos : lp; const dist = e.pos.distanceTo(target);
-    const reach = (e.def.reach || 1.6) + (th ? 0 : 1.5);
+    const reach = (e.def.ranged || e.def.reach || 1.6) + (th ? 0 : 1.5);
     let sp = e.def.speed * (e.slow > 0 ? .45 : 1);
+    if (e.def.regen) e.hp = Math.min(e.maxhp, e.hp + e.maxhp * e.def.regen * dt);
+    if (e.def.charge) { e.chT = (e.chT || 0) - dt; if (e.chT <= 0 && dist > 3 && dist < 12) { e.chT = 3.5; e.rushT = .7; } if (e.rushT > 0) { e.rushT -= dt; sp *= 3.2; } }
+    if (e.def.bomb && th && dist < 1.7) { ring(e.pos, 2.6, 0xffd34a, .4); G.heroes.forEach(x => x.alive && x.pos.distanceTo(e.pos) < 2.6 && damageHero(x, e.dmg * 1.6)); e.alive = false; e.dying = 1; G.kills++; continue; }
     if (dist > reach) { tmp.copy(target).sub(e.pos).setY(0).normalize(); e.pos.addScaledVector(tmp, sp * dt); faceTo(e.inst.wrap, tmp, dt, 8); play(e.inst, e.clipW, { speed: Math.max(.6, sp / e.def.animSpeed) }); }
     else {
       tmp.copy(target).sub(e.pos); faceTo(e.inst.wrap, tmp, dt, 14);
-      if (e.atkCd <= 0) { e.atkCd = e.def.cd; play(e.inst, e.clipA, { loop: false, fade: .1 }); const dmg = e.dmg; const hh = th; e.swing = true; after(e.def.hitT || .4, () => { e.swing = false; if (!e.alive) return; if (hh) damageHero(hh, dmg); if (e.def.boss) ring(e.pos, 4, 0xff3b3b, .4), G.heroes.forEach(x => x.alive && x.pos.distanceTo(e.pos) < 4 && x !== hh && damageHero(x, dmg * .5)); }); }
+      if (e.atkCd <= 0) { e.atkCd = e.def.cd; play(e.inst, e.clipA, { loop: false, fade: .1 }); const dmg = e.dmg; const hh = th; e.swing = true; after(e.def.hitT || .4, () => { e.swing = false; if (!e.alive) return; if (e.def.ranged) { if (hh && hh.alive) shoot(e.pos, hh, dmg, 0x9cff5a, t => damageHero(t, dmg), 'orb'); } else if (hh) damageHero(hh, dmg); if (e.def.boss) ring(e.pos, 4, 0xff3b3b, .4), G.heroes.forEach(x => x.alive && x.pos.distanceTo(e.pos) < 4 && x !== hh && damageHero(x, dmg * .5)); }); }
       else if (e.inst.cur && e.inst.cur.isRunning && !e.inst.cur.isRunning()) play(e.inst, e.clipW);
     }
     e.inst.wrap.position.copy(e.pos);
