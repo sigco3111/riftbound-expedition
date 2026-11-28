@@ -42,7 +42,7 @@ button:disabled{opacity:.4;cursor:default}
 .bar{height:3px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;margin-top:5px}
 .bar>div{height:100%;background:var(--good)}
 .bar.cd>div{background:#7fa6d9}
-#bossBar{position:absolute;left:22%;right:22%;top:72px;text-align:center;font-size:12px;color:#d7dce8;letter-spacing:.3px}
+#bossBar{position:absolute;left:22%;right:22%;top:92px;text-align:center;font-size:12px;color:#d7dce8;letter-spacing:.3px}
 #bossBar .bar{height:5px;margin-top:6px}#bossFill{background:var(--bad)!important}
 #stick{position:absolute;left:24px;bottom:120px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);pointer-events:auto}
 #knob{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.3)}
@@ -148,7 +148,7 @@ summary{cursor:pointer;text-align:center}
 @media (max-width:700px){
   #top{padding:8px 10px 14px}
   #lanternBar{order:3;flex:1 1 100%;min-width:0}#waveBox{order:1}#infoBox{order:2;flex:1;text-align:right}#top button{order:4;font-size:11px;padding:5px 8px}
-  #synergy{top:96px;max-width:92%}#bossBar{top:130px;left:8%;right:8%}
+  #synergy{top:96px;max-width:92%}#bossBar{top:150px;left:8%;right:8%}
   .card{width:62px;padding:5px}
   .hubgrid{grid-template-columns:1fr;gap:12px}
   .rail{flex-direction:row;overflow-x:auto;position:static;padding-bottom:4px}

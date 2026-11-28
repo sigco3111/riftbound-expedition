@@ -132,14 +132,20 @@ const shards = [];
   gs.closePath(); const hole = new THREE.Path(); hole.absarc(0, 0, .09, 0, Math.PI * 2, true); gs.holes.push(hole);
   const gearGeo = new THREE.ExtrudeGeometry(gs, { depth: .08, bevelEnabled: false }); gearGeo.translate(0, 0, -.04);
   const gear = new THREE.Group();
-  gear.add(new THREE.Mesh(gearGeo, new THREE.MeshStandardMaterial({ color: 0x8b939e, roughness: .35, metalness: .9, emissive: 0x06303a, emissiveIntensity: .8 })));
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.14, .018, 6, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(ERA_COL[1]).multiplyScalar(1.8) })); gear.add(ring);
+  gear.add(new THREE.Mesh(gearGeo, new THREE.MeshStandardMaterial({ color: 0xb4bcc8, roughness: .3, metalness: .75, emissive: 0x0b5566, emissiveIntensity: 1.3 })));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.14, .03, 6, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(ERA_COL[1]).multiplyScalar(1.8) })); gear.add(ring);
   // 미래 유리편: 투명한 이면체와 안쪽 보라 코어
   const glass = new THREE.Group();
   glass.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.27, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(ERA_COL[2]).multiplyScalar(1.2), transparent: true, opacity: .32, depthWrite: false })));
   glass.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(.27, 0)), new THREE.LineBasicMaterial({ color: 0xe8dcff })));
   glass.add(new THREE.Mesh(new THREE.OctahedronGeometry(.1, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(ERA_COL[2]).multiplyScalar(2.2) })));
-  [plate, gear, glass].forEach((m, i) => { lantern.add(m); shards.push({ m, a: i / 3 * 6.283, r: 3.8, y: 2.75, sp: .22, spin: i === 1 ? 1 : .7 }); });
+  const hcv = document.createElement('canvas'); hcv.width = hcv.height = 64; { const x = hcv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.35, 'rgba(255,255,255,.28)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
+  const haloTex = new THREE.CanvasTexture(hcv);
+  [plate, gear, glass].forEach((m, i) => {
+    m.scale.setScalar(1.7);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: new THREE.Color(ERA_COL[i]), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .75, fog: false })); halo.scale.setScalar(.75); m.add(halo);
+    lantern.add(m); shards.push({ m, a: i / 3 * 6.283, r: 3.2, y: 2.4, sp: .22, spin: i === 1 ? 1.2 : .7 });
+  });
   const light = new THREE.PointLight(0xdbe9ff, 110, 22, 2); light.position.y = 3.0; light.castShadow = !LOWQ; light.shadow.mapSize.set(MOBILE ? 512 : 1024, MOBILE ? 512 : 1024); light.shadow.bias = -.002; light.shadow.camera.near = .5; light.shadow.camera.far = 30; lantern.add(light);
   lantern.userData = { bulb: light, light }; scene.add(lantern);
 }
@@ -969,7 +975,7 @@ function update(dt) {
   const pulse = .85 + Math.sin(G.t * 3) * .1; lantern.userData.light.intensity = 110 * pulse * (.72 + .0933 * Math.max(0, G.flames));
   { const c = new THREE.Vector3(); let n = 0; living.forEach(h => { c.add(h.pos); n++; }); if (n) { c.multiplyScalar(.75 / n); c.x += PORT ? 1.5 : 3; camTarget.lerp(c, Math.min(1, dt * 3)); camera.position.copy(camTarget).add(camOff); camera.lookAt(camTarget.x, .5, camTarget.z + 1); } }
   { const rem = G.W - SZ * Math.round(G.W / SZ); world.position.x = -rem; if (grassMesh) grassMesh.position.x = -rem; const ox = G.W / SZ + .5; groundMat.map.offset.set(ox, .5); groundMat.roughnessMap.offset.set(ox, .5); }
-  { const c2 = new THREE.Vector3(); let n2 = 0; G.heroes.forEach(h => { if (h.alive) { c2.add(h.pos); n2++; } }); const tx = n2 ? c2.x / n2 : -1.8, tz = n2 ? c2.z / n2 : CEN.z; if (!lantern.userData.init) { lantern.position.set(tx, 0, tz); lantern.userData.init = 1; } lantern.position.x += (tx - lantern.position.x) * Math.min(1, dt * 3); lantern.position.z += (tz - lantern.position.z) * Math.min(1, dt * 3); }
+  { const c2 = new THREE.Vector3(); let n2 = 0; G.heroes.forEach(h => { if (h.alive) { c2.add(h.pos); n2++; } }); let tx = n2 ? c2.x / n2 : -1.8, tz = n2 ? c2.z / n2 : CEN.z; if (CINE) { tx = CINE.lx + 3.2; tz = CINE.cz; } lantern.scale.setScalar(CINE ? .62 : 1); if (!lantern.userData.init) { lantern.position.set(tx, 0, tz); lantern.userData.init = 1; } lantern.position.x += (tx - lantern.position.x) * Math.min(1, dt * 3); lantern.position.z += (tz - lantern.position.z) * Math.min(1, dt * 3); }
   embers.position.copy(lantern.position); tickShards(G.t); tickEmbers(G.t, dt);
   updateHUD();
 }
