@@ -454,6 +454,7 @@ async function beginStage() {
   updateHUD();
 }
 function advance(dt) {
+  G.wantMarch = true;
   if (G.heroes.some(h => h.alive && (h.castUntil || 0) > G.t)) { G.marching = false; return; } // 시전 중에는 길이가 흐르지 않는다(서 있는 영웅 아래로 땅이 미끄러지던 문제)
   const dx = WALK * dt; G.W += dx;
   for (const e of G.enemies) e.pos.x -= dx;
@@ -462,7 +463,7 @@ function advance(dt) {
   for (const u of G.turrets) { u.pos.x -= dx; u.mesh.position.x -= dx; }
 }
 function stageFlow(dt) {
-  G.marching = false; G.stT += dt;
+  G.marching = false; G.wantMarch = false; G.stT += dt;
   const alive = G.enemies.filter(e => e.alive);
   if (G.state === 'walk') {
     G.marching = true; advance(dt);
@@ -633,7 +634,7 @@ function heroSkill(h) {
     case 'aura': G.heroes.forEach(x => x.buffT = 5 * (h.skMul || 1)); ring(h.pos, 2.6, 0xffe08a, .6); used = !!live.length; if (used) G.bonus.atk *= 1; break;
     case 'gold': G.earned += 0; used = false; h.skCd = 9999; break;
   }
-  if (used) { try { fxSkill(h, sk, nearest(live, h.pos, 22)); } catch (e) { } h.skCd = sk.cd * S.cdr * G.bonus.cdr * (h.skCdMul || 1) * (h.gm ? h.gm.cdr : 1); { const cc = h.clips.cast || h.clips.melee || h.clips.gun; h.busy = Math.min(1.8, Math.max(.5, cc ? cc.duration : .5)); h.castUntil = G.t + h.busy; if (cc) play(h.inst, cc, { loop: false, fade: .1 }); else play(h.inst, h.clips.idle); } }
+  if (used) { try { fxSkill(h, sk, nearest(live, h.pos, 22)); } catch (e) { } h.skCd = sk.cd * S.cdr * G.bonus.cdr * (h.skCdMul || 1) * (h.gm ? h.gm.cdr : 1); { const cc = h.clips.cast || h.clips.melee || h.clips.gun; h.busy = Math.min(1.8, Math.max(.5, cc ? cc.duration : .5)); h.castUntil = G.t + h.busy; G.castEnd = Math.max(G.castEnd || 0, h.castUntil); if (cc) play(h.inst, cc, { loop: false, fade: .1 }); else play(h.inst, h.clips.idle); } }
   else h.skCd = Math.min(h.skCd, 0) + .5;
 }
 
@@ -913,7 +914,7 @@ function update(dt) {
       tmp.copy(tgt.pos).sub(h.pos); if (h.busy > 0 || move.lengthSq() < .01) faceTo(h.inst.wrap, tmp, dt, 20);
       if (h.atkCd <= 0 && h.busy <= 0 && d.dmg > 0) heroAttack(h, tgt);
     }
-    if (h.skCd <= 0 && h.busy <= .3) heroSkill(h);
+    if (h.skCd <= 0 && h.busy <= .3 && !(G.wantMarch && G.t < (G.castEnd || 0) + .5)) heroSkill(h); // 행군 중 연속 시전으로 길이 계속 멈추지 않도록 시전 사이 .5초 행군 틈
     if (h.buffT > 0 && !h.buffApplied) { h.buffApplied = 1; }
     h.inst.mixer.update(dt);
   }
