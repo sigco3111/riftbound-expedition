@@ -632,7 +632,7 @@ function heroSkill(h) {
     case 'aura': G.heroes.forEach(x => x.buffT = 5 * (h.skMul || 1)); ring(h.pos, 2.6, 0xffe08a, .6); used = !!live.length; if (used) G.bonus.atk *= 1; break;
     case 'gold': G.earned += 0; used = false; h.skCd = 9999; break;
   }
-  if (used) { try { fxSkill(h, sk, nearest(live, h.pos, 22)); } catch (e) { } h.skCd = sk.cd * S.cdr * G.bonus.cdr * (h.skCdMul || 1) * (h.gm ? h.gm.cdr : 1); { const cc = h.clips.cast || h.clips.melee || h.clips.gun; h.busy = Math.min(1.2, Math.max(.5, cc ? cc.duration * .95 : .5)); if (cc) play(h.inst, cc, { loop: false, fade: .1 }); else play(h.inst, h.clips.idle); } }
+  if (used) { try { fxSkill(h, sk, nearest(live, h.pos, 22)); } catch (e) { } h.skCd = sk.cd * S.cdr * G.bonus.cdr * (h.skCdMul || 1) * (h.gm ? h.gm.cdr : 1); { const cc = h.clips.cast || h.clips.melee || h.clips.gun; h.busy = Math.min(1.8, Math.max(.5, cc ? cc.duration : .5)); if (cc) play(h.inst, cc, { loop: false, fade: .1 }); else play(h.inst, h.clips.idle); } }
   else h.skCd = Math.min(h.skCd, 0) + .5;
 }
 
