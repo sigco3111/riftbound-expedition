@@ -288,6 +288,52 @@ const STORY = {
     { who: 'w_soldier', t: '균열의 가장자리는 세 가지 빛깔로 울고 있어. 전부 따라가 보면 중심에 닿을 거야.', alt: '균열의 가장자리가 세 가지 빛깔로 울고 있었다. 따라가 보면 중심에 닿을 것 같았다.' },
     { who: 'm_king', t: '재가 된 왕국의 왕으로서 명한다. 파편을 지켜라. 그리고 균열의 끝까지 가자.', alt: '누군가 말했다. 파편을 지키고, 균열의 끝까지 가자고.' },
   ],
+  // 구역 도입 장면: 구역이 바뀔 때 한 번씩(save.story). 8구역 이후 순환 시 zone_loop.
+  zone_1: [
+    { who: null, t: '폐허의 모래가 식고, 길 끝에 겹겹이 쌓인 선로와 철골이 나타났다. 어느 시대의 것인지 아무도 알 수 없었다.' },
+    { who: 'w_soldier', t: '저 아래로 굴러다니는 놈들이 달라졌어. 이쪽 목소리를 듣고 먼저 뛰어든다.', alt: '발밑에서 무언가 달려오는 소리가 났다. 이번 적들은 먼저 뛰어들었다.' },
+    { who: null, t: '파편의 빛이 한 걸음 앞에서 흔들렸다. 등불은 계속 길을 비췄다.' },
+  ],
+  zone_2: [
+    { who: null, t: '공기가 시큼해졌다. 안개 너머에서 무언가 침을 뱉듯 빛을 쏘아 보냈다.' },
+    { who: 'm_farmer', t: '멀리서 쏘는 것들이 있어요. 가까이 붙기 전에 먼저 맞아야 해요.', alt: '멀리서 쏘는 것들이 있었다. 가까이 붙기 전에 먼저 맞아야 했다.' },
+    { who: null, t: '파편이 낮게 울었다. 이곳에서는 한 곳에 머물면 안 된다는 뜻 같았다.' },
+  ],
+  zone_3: [
+    { who: null, t: '바닥이 갈라지며 끈적한 어둠이 번졌다. 쓰러뜨린 것이 둘로 갈라져 다시 일어섰다.' },
+    { who: 'm_king', t: '하나를 베면 둘이 된다. 수를 헤아리지 말고 한 곳에 힘을 모아라.', alt: '누군가 말했다. 하나를 베면 둘이 되니, 수를 헤아리지 말고 힘을 모으라고.' },
+    { who: null, t: '균열의 소리가 한층 가까워졌다.' },
+  ],
+  zone_4: [
+    { who: null, t: '붉은 하늘 아래 방패를 든 해골과 불붙은 무언가가 줄지어 다가왔다. 그중 몇은 불을 품고 달려들었다.' },
+    { who: 'w_medieval', t: '터지는 것들은 거리를 두고 처리한다. 방패는 정면을 피해 부순다.', alt: '터지는 것들은 거리를 두고 처리해야 했다. 방패는 정면을 피해야 부서졌다.' },
+    { who: null, t: '파편의 불꽃이 가장 밝게 타올랐다. 하지만 이 길은 아직 중간이었다.' },
+  ],
+  zone_5: [
+    { who: null, t: '발밑으로 계단이 열렸다. 잠긴 지하철, 끊긴 불빛 사이로 쥐떼가 선로를 타고 달려왔다.' },
+    { who: 'w_soldier', t: '터널 안은 좁아. 돌진해 오는 것들이 먼저다. 줄이 흐트러지지 않게 버텨.', alt: '터널 안은 좁았다. 돌진해 오는 것들을 먼저 막아야 줄이 흐트러지지 않았다.' },
+    { who: null, t: '승강장 표지판은 이미 지워진 이름을 가리키고 있었다.' },
+  ],
+  zone_6: [
+    { who: null, t: '결정이 나무처럼 자란 숲. 가지마다 파편이 얼어붙어, 걸을 때마다 유리 소리가 났다.' },
+    { who: 'm_farmer', t: '저 반짝이는 해골들, 빠른 대신 한 번 맞으면 깨질 것 같아요.', alt: '반짝이는 해골들은 빠른 대신 한 번 맞으면 깨질 것 같았다.' },
+    { who: null, t: '유리에 비친 하늘에는 세 시대의 달이 한꺼번에 떠 있었다.' },
+  ],
+  zone_7: [
+    { who: null, t: '세 시대의 식물이 한 뿌리에서 자라는 정원. 이곳의 적은 지금까지 만난 모든 것을 닮아 있었다.' },
+    { who: 'm_king', t: '여기가 균열의 심장에 가까운 곳이다. 모든 방식으로 오는 적을 모든 방식으로 막아라.', alt: '여기가 균열의 심장에 가까운 곳이라고 누군가 말했다. 모든 방식으로 오는 적을 막아야 했다.' },
+    { who: null, t: '정원의 끝에서 파편이 처음으로 두 번 울렸다.' },
+  ],
+  zone_loop: [
+    { who: null, t: '균열이 다시 처음의 길을 열었다. 같은 풍경 같지만, 적의 걸음은 이전보다 거칠어졌다.' },
+    { who: 'w_medieval', t: '끝은 아직 아니다. 파편을 다시 지키자.', alt: '끝은 아직 아니었다. 파편을 다시 지켜야 했다.' },
+    { who: null, t: '등불은 꺼지지 않았다.' },
+  ],
+  boss_trex_post: [
+    { who: null, t: '거대한 포효가 잦아들고, 균열이 한 번 더 크게 흔들렸다.' },
+    { who: 'w_soldier', t: '저런 게 더 있다는 거지. 다음 길목까지 숨 돌릴 틈이 없겠어.', alt: '저런 것이 더 있을 것 같았다. 다음 길목까지 숨 돌릴 틈이 없었다.' },
+    { who: null, t: '파편이 다시 밝아졌다.' },
+  ],
   // 장면 전환: 보스 등장 전, 첫 길목에서 파편을 공명시킨 뒤. 각 장면은 한 번만 나온다(save.story[key]).
   boss_ogre_pre: [
     { who: null, t: '길 한가운데, 균열에서 떨어진 거인이 돌 같은 어깨를 들썩이며 일어섰다.' },
@@ -494,7 +540,7 @@ const CEN = new THREE.Vector3(), EAST = new THREE.Vector3(1, 0, 0);
 async function beginStage() {
   G.st = { downs: 0, minHp: 1, t: 0 }; G.loot = [];
   const zi = Math.floor((G.wave - 1) / 5);
-  if (G.zone !== zi) { G.zone = zi; buildWorld(zi); if ((G.wave - 1) % 5 === 0) setTimeout(() => toast(`구역 ${zi % ZONES.length + 1}: ${ZONES[zi % ZONES.length].name}`), 1700); }
+  if (G.zone !== zi) { G.zone = zi; buildWorld(zi); if ((G.wave - 1) % 5 === 0) { setTimeout(() => toast(`구역 ${zi % ZONES.length + 1}: ${ZONES[zi % ZONES.length].name}`), 1700); if (zi > 0) setTimeout(() => storyBeat(zi < ZONES.length ? 'zone_' + zi : 'zone_loop'), 2600); } }
   const all = waveComposition(G.wave), per = Math.ceil(all.length / 3);
   G.packs = [all.slice(0, per), all.slice(per, per * 2), all.slice(per * 2)];
   G.packNo = 0; G.packsDone = 0; G.spawnQ = []; G.waveActive = false; G.boss = null;
