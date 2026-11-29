@@ -96,18 +96,19 @@ async function ensureProps() {
   const miss = PROP_SPECS.filter(sp => !propDone.has(sp[1])).map(sp => sp[1]); if (miss.length) { const e = new Error('props: ' + miss.join(',')); e.propFail = true; throw e; }
 }
 ensureProps().catch(() => { });
-function useProp(key, tint, k = .25, dark = 1) { const a = PROP[key]; if (!a || !a.length) return null; const o = a[Math.floor(Math.random() * a.length)].clone(true); o.userData.prop = key; o.traverse(n => { if (n.isMesh) { n.material = n.material.clone(); if (tint) n.material.color.lerp(tint, k); n.material.color.multiplyScalar(dark); n.castShadow = true; } }); return o; }
+function freeProp(o) { o.traverse(n => { if (n.isMesh && n.material && n.material.userData && n.material.userData.own) n.material.dispose(); }); } // cloned prop materials are owned per object; geometry stays shared
+function useProp(key, tint, k = .25, dark = 1) { const a = PROP[key]; if (!a || !a.length) return null; const o = a[Math.floor(Math.random() * a.length)].clone(true); o.userData.prop = key; o.traverse(n => { if (n.isMesh) { n.material = n.material.clone(); n.material.userData.own = 1; if (tint) n.material.color.lerp(tint, k); n.material.color.multiplyScalar(dark); n.castShadow = true; } }); return o; }
 function makeWall(M) { { const pr = useProp('wall', M.stone.color, .6, .75); if (pr) return pr; } const g = new THREE.Group(); g.add(box(5, 3, 1, M.stone, 0, 1.5, 0)); for (let i = 0; i < 4; i++) g.add(box(.9, .8, 1.1, M.stone, -1.9 + i * 1.27, 3.4, 0)); g.add(box(1.6, 5, 1.6, M.stone, 3, 2.5, 0)); return g; }
 function makeCar(M) { { const pr = useProp('car'); if (pr) return pr; } const g = new THREE.Group(); g.add(box(3.4, .9, 1.6, M.car, 0, .8, 0)); g.add(box(1.8, .8, 1.4, M.glass, -.2, 1.6, 0)); for (const [x, z] of [[-1.1, .8], [1.1, .8], [-1.1, -.8], [1.1, -.8]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .3, 10), M.dark); w.rotation.x = Math.PI / 2; w.position.set(x, .4, z); g.add(w); } return g; }
-function makePod(M) { { const pr = useProp('pod'); if (pr) return pr; } const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.9, 3.6, 8), M.hull); b.position.y = 1.4; g.add(b); const band = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, .3, 8), M.glow); band.position.y = 2.2; g.add(band); const fin = box(.3, 2.2, 2.4, M.hull, 1.7, 1, 0); g.add(fin); return g; }
+function makePod(M) { { const pr = useProp('pod', M.stone.color, .6, .55); if (pr) return pr; } const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.9, 3.6, 8), M.hull); b.position.y = 1.4; g.add(b); const band = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, .3, 8), M.glow); band.position.y = 2.2; g.add(band); const fin = box(.3, 2.2, 2.4, M.hull, 1.7, 1, 0); g.add(fin); return g; }
 function makeCrystal(M) { { const pr = useProp('crystal', M.glow.color); if (pr) return pr; } const g = new THREE.Group(); for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(.5 + Math.random() * .5, 2.5 + Math.random() * 3.5, 5), M.crystal); c.position.set((Math.random() - .5) * 2.4, 1.4, (Math.random() - .5) * 2.4); c.rotation.z = (Math.random() - .5) * .5; g.add(c); } return g; }
-function makeArch(M) { { const pr = useProp('arch', M.stone.color, .6, .6); if (pr) return pr; } const g = new THREE.Group(); g.add(box(.9, 4.2, 1, M.stone, -2.2, 2.1, 0)); g.add(box(.9, 4.2, 1, M.stone, 2.2, 2.1, 0)); g.add(box(5.3, .9, 1.1, M.stone, 0, 4.4, 0)); g.add(box(3.4, .12, .2, M.glow, 0, 3.8, .55)); return g; } // 지하철 터널 입구
+function makeArch(M) { { const pr = useProp('arch', M.stone.color, .6, .4); if (pr) return pr; } const g = new THREE.Group(); g.add(box(.9, 4.2, 1, M.stone, -2.2, 2.1, 0)); g.add(box(.9, 4.2, 1, M.stone, 2.2, 2.1, 0)); g.add(box(5.3, .9, 1.1, M.stone, 0, 4.4, 0)); g.add(box(3.4, .12, .2, M.glow, 0, 3.8, .55)); return g; } // 지하철 터널 입구
 function makeSpire(M) { { const pr = useProp('spire', M.glow.color); if (pr) return pr; } const g = new THREE.Group(); for (let i = 0; i < 6; i++) { const h = 3 + Math.random() * 5; const c = new THREE.Mesh(new THREE.CylinderGeometry(.06, .2 + Math.random() * .12, h, 5), M.spire || M.crystal); c.position.set((Math.random() - .5) * 2.6, h / 2, (Math.random() - .5) * 2.6); c.rotation.z = (Math.random() - .5) * .25; g.add(c); } return g; } // 유리 숲 결정 기둥
 let grassMesh = null; const groundCache = {};
 function getGround(zi) { const k = zi % ZONES.length; return groundCache[k] || (groundCache[k] = Object.assign(makeGround(k), { env: makeEnv(renderer, ZONES[k]) })); }
 function buildWorld(zi) {
   const Z = ZONES[zi % ZONES.length];
-  world.clear();
+  world.children.forEach(freeProp); world.clear();
   const M = { stone: new THREE.MeshStandardMaterial({ color: Z.stone, roughness: 1 }), car: new THREE.MeshStandardMaterial({ color: Z.car, roughness: .7 }), glass: new THREE.MeshStandardMaterial({ color: 0x223044, roughness: .3 }), dark: new THREE.MeshStandardMaterial({ color: 0x15171d }), hull: new THREE.MeshStandardMaterial({ color: Z.hull, roughness: .5, metalness: .4 }), glow: new THREE.MeshBasicMaterial({ color: Z.glow }), crystal: new THREE.MeshStandardMaterial({ color: Z.glow, emissive: Z.glow, emissiveIntensity: .8, roughness: .3 }), spire: new THREE.MeshStandardMaterial({ color: 0x4a7f92, emissive: 0x2a6070, emissiveIntensity: .25, roughness: .35, transparent: true, opacity: .9 }) };
   let seed = 11 + zi * 17; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const mk = [makeWall, makeCar, makePod, makeCrystal, makeArch, makeSpire];
@@ -593,7 +594,7 @@ async function startGameRun(resume) {
 }
 function cleanup() {
   if (G.lightMesh) scene.remove(G.lightMesh);
-  [...G.heroes.map(h => h.inst.wrap), ...G.enemies.map(e => e.inst.wrap), ...G.proj.map(p => p.mesh), ...G.fx.map(f => f.mesh), ...G.turrets.map(t => t.mesh)].forEach(o => scene.remove(o)); G.fx.forEach(f => { if (f.trail) freePuff(f.mesh); else { f.mesh.geometry.dispose(); f.mesh.material.dispose(); } });
+  [...G.heroes.map(h => h.inst.wrap), ...G.enemies.map(e => e.inst.wrap), ...G.proj.map(p => p.mesh), ...G.fx.map(f => f.mesh), ...G.turrets.map(t => t.mesh)].forEach(o => scene.remove(o)); G.turrets.forEach(t => freeProp(t.mesh)); G.fx.forEach(f => { if (f.trail) freePuff(f.mesh); else { f.mesh.geometry.dispose(); f.mesh.material.dispose(); } });
   G = null;
 }
 function buildPartyUI() {
@@ -1267,7 +1268,7 @@ function update(dt) {
   for (const t of G.turrets) { t.life -= dt; t.cd -= dt;
     if (t.trap) { const hit = G.enemies.find(e => e.alive && e.pos.distanceTo(t.pos) < 1.2); if (hit) { G.enemies.forEach(e => e.alive && e.pos.distanceTo(t.pos) < t.r && (damageEnemy(e, t.dmg), e.slow = 3)); ring(t.pos, t.r, 0xe67e22); t.life = 0; } }
     else if (t.cd <= 0) { const tg = nearest(G.enemies.filter(e => e.alive), t.pos, 14); if (tg) { t.cd = .6; shoot(t.pos, tg, t.dmg, 0x7fd0ff, e => damageEnemy(e, t.dmg), 'laser'); } } }
-  G.turrets = G.turrets.filter(t => { if (t.life <= 0) scene.remove(t.mesh); return t.life > 0; });
+  G.turrets = G.turrets.filter(t => { if (t.life <= 0) { scene.remove(t.mesh); freeProp(t.mesh); } return t.life > 0; });
   // fx
   stepFx(dt);
   if (!G.over && G.state !== 'wipe' && G.state !== 'init' && living.length === 0 && G.heroes.length) { G.state = 'wipe'; G.stT = 0; G.flames--; toast(G.flames > 0 ? '나침반 하나가 빛을 잃었습니다' : '마지막 나침반이 빛을 잃었습니다'); }
