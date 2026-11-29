@@ -394,7 +394,7 @@ function showStory(key, done) {
   document.body.appendChild(el); if (!beat) cineStart();
   fillPortraits(party.map(d => d.id));
   let ended = false;
-  const end = () => { if (ended) return; ended = true; el.classList.add('out'); setTimeout(() => el.remove(), 350); cineEnd(); done(); };
+  const end = () => { if (ended) return; ended = true; el.classList.add('out'); cineEnd(); setTimeout(() => { el.remove(); done(); }, 350); };   // 페이드가 끝나 요소가 사라진 뒤 다음 장면/콜백 진행
   const draw = () => {
     const l = lines[i], d = $('stDlg'), h = l.who ? party.find(p => p.id === l.who) : null;
     d.innerHTML = `${h ? ptHtml(h.id, 'lg') : '<span class="pt lg nar">◈</span>'}<div class="tx"><b class="${h ? '' : 'nar'}" ${h ? `style="color:${ERA[h.era].color}"` : ''}>${h ? h.name : '나레이션'}</b><p>${l.t}</p></div><span class="nx">${i + 1} / ${lines.length} · 클릭하여 계속</span>`;
@@ -671,7 +671,7 @@ function stageFlow(dt) {
   } else if (G.state === 'breather') {
     if (G.stT > 1) { G.state = 'walk'; G.nextW = G.W + 8 + Math.random() * 3; G.stT = 0; }
   } else if (G.state === 'relight') {
-    if (G.stT > 1.3 && !G.postBeat) { G.postBeat = true; storyBeat(bossBeat('post'), G.wave === ZONES.length * 5 ? () => { if (G) G.storyOpen = true; setTimeout(() => { if (G) G.storyOpen = false; storyBeat('ending'); }, 900); } : null); }   // 보스가 사라진 뒤. 체인된 결말은 이전 장면 페이드 뒤 900ms 후
+    if (G.stT > 1.3 && !G.postBeat) { G.postBeat = true; storyBeat(bossBeat('post'), G.wave === ZONES.length * 5 ? () => storyBeat('ending') : null); }   // 보스가 사라진 뒤
     if (G.stT > 2.2 && !G.storyOpen) { G.state = 'choice'; offerUpgrade(); }
   } else if (G.state === 'wipe') {
     if (G.stT > 2) {
