@@ -26,3 +26,6 @@ Bloom/output post-processing uses the official three.js r160 examples (EffectCom
 
 ## Compass prop
 Brass Compass, Grab3D, https://grab3d.com/models/props/compass/ , CC0 1.0 (page states free for personal and commercial use, no attribution required). Used unmodified as assets/props/compass.glb.
+
+## 배경 소품 (에셋 저장소 sigco3111/assets-3d-lowpoly 릴리스 v2.0/v3.0)
+- Kenney (kenney.nl), CC0: Car Kit(자동차 7종 GLB), Space Kit(rocksSmall, rocksTall, spaceCraft2: OBJ를 GLB로 변환), Castle Kit(wall, towerSquareArch: OBJ를 GLB로 변환), Tower Defense Kit(weapon_blaster, detail_crystal, detail_crystalLarge)
