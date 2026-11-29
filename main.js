@@ -111,14 +111,14 @@ function buildWorld(zi) {
   if (grassMesh) { scene.remove(grassMesh); grassMesh.material.dispose(); grassMesh.dispose(); }
   grassMesh = makeGrass(zi); scene.add(grassMesh);
 }
-// 나침반 가루(시대별 색)
+// 파편 가루(시대별 색)
 const emberGeo = new THREE.BufferGeometry(); const EN = 140; const emberPos = new Float32Array(EN * 3); const emberSeed = [];
 for (let i = 0; i < EN; i++) { emberSeed.push({ a: Math.random() * 6.28, r: 1 + Math.random() * 9, y: Math.random() * 6, v: .3 + Math.random() * .7 }); }
 emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
 { const ec = new Float32Array(EN * 3), tc = new THREE.Color(); for (let i = 0; i < EN; i++) { tc.setHex([0xffb35a, 0x5fe6ff, 0xb48cff][i % 3]); ec.set([tc.r, tc.g, tc.b], i * 3); } emberGeo.setAttribute('color', new THREE.BufferAttribute(ec, 3)); }
 const embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({ vertexColors: true, size: .08, transparent: true, opacity: .6, depthWrite: false })); scene.add(embers);
 function tickEmbers(t, dt) { for (let i = 0; i < EN; i++) { const e = emberSeed[i]; e.y += e.v * dt; if (e.y > 7) e.y = 0; emberPos[i * 3] = Math.cos(e.a + t * .1 * e.v) * e.r; emberPos[i * 3 + 1] = e.y; emberPos[i * 3 + 2] = Math.sin(e.a + t * .1 * e.v) * e.r; } emberGeo.attributes.position.needsUpdate = true; }
-// 시대의 나침반: 세 시대의 유물 조각(중세 금속편, 현대 기계편, 미래 유리편)이 파티 위를 천천히 돈다. 영웅을 가리지 않게 머리 위 높이에 둔다.
+// 시대의 파편: 세 시대의 유물 조각(중세 금속편, 현대 기계편, 미래 유리편)이 파티 위를 천천히 돈다. 영웅을 가리지 않게 머리 위 높이에 둔다.
 const ERA_COL = [0xffb35a, 0x5fe6ff, 0xb48cff];
 const lantern = new THREE.Group();
 const shards = [];
@@ -206,7 +206,7 @@ function computeSynergy(ids) {
   if (cnt.medieval >= 2) { S.hp *= cnt.medieval >= 3 ? 1.3 : 1.12; S.regen += cnt.medieval >= 3 ? 1.5 : .5; S.chips.push(`중세 ${cnt.medieval}: 체력/회복`); }
   if (cnt.modern >= 2) { S.rate *= cnt.modern >= 3 ? 1.25 : 1.1; S.dmg *= cnt.modern >= 3 ? 1.1 : 1; S.chips.push(`현대 ${cnt.modern}: 공속/치명`); }
   if (cnt.space >= 2) { S.cdr *= cnt.space >= 3 ? .7 : .85; S.aoe *= cnt.space >= 3 ? 1.25 : 1.1; S.chips.push(`우주 ${cnt.space}: 쿨다운/범위`); }
-  if (cnt.medieval && cnt.modern && cnt.space) { S.gold *= 1.2; S.dmg *= 1.05; S.chips.push('나침반 연합: 엠버 +20%, 피해 +5%'); }
+  if (cnt.medieval && cnt.modern && cnt.space) { S.gold *= 1.2; S.dmg *= 1.05; S.chips.push('파편 연합: 엠버 +20%, 피해 +5%'); }
   if (roles.tank && roles.aura) { S.taken *= .85; S.chips.push('방패+오라: 받는 피해 -15%'); }
   if (roles.control && roles.caster) { S.aoe *= 1.25; S.chips.push('제어+마법: 범위 피해 +25%'); }
   if ((roles.engineer || roles.trapper) && roles.tank) { S.turret *= 1.3; S.chips.push('설치+방패: 설치물 +30%'); }
@@ -528,7 +528,7 @@ function waveComposition(w) {
     if (w < 3 && (k === 'skeleton' || k === 'shield_skel')) k = 'zombie';
     q.push(k);
   }
-  // 정예: 재생 골렘은 나침반의 심장 이후 구역(4 이상)에서, 그 외엔 기존 용암 골렘
+  // 정예: 재생 골렘은 파편의 심장 이후 구역(4 이상)에서, 그 외엔 기존 용암 골렘
   if (w >= 3 && w % 3 === 0 && w % 5 !== 0) q.push(zk >= 4 && zk !== 5 ? 'regen_golem' : 'lava');
   return q;
 }
