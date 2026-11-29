@@ -111,14 +111,14 @@ function buildWorld(zi) {
   if (grassMesh) { scene.remove(grassMesh); grassMesh.material.dispose(); grassMesh.dispose(); }
   grassMesh = makeGrass(zi); scene.add(grassMesh);
 }
-// 파편 가루(시대별 색)
+// 나침반 가루(시대별 색)
 const emberGeo = new THREE.BufferGeometry(); const EN = 140; const emberPos = new Float32Array(EN * 3); const emberSeed = [];
 for (let i = 0; i < EN; i++) { emberSeed.push({ a: Math.random() * 6.28, r: 1 + Math.random() * 9, y: Math.random() * 6, v: .3 + Math.random() * .7 }); }
 emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
 { const ec = new Float32Array(EN * 3), tc = new THREE.Color(); for (let i = 0; i < EN; i++) { tc.setHex([0xffb35a, 0x5fe6ff, 0xb48cff][i % 3]); ec.set([tc.r, tc.g, tc.b], i * 3); } emberGeo.setAttribute('color', new THREE.BufferAttribute(ec, 3)); }
 const embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({ vertexColors: true, size: .08, transparent: true, opacity: .6, depthWrite: false })); scene.add(embers);
 function tickEmbers(t, dt) { for (let i = 0; i < EN; i++) { const e = emberSeed[i]; e.y += e.v * dt; if (e.y > 7) e.y = 0; emberPos[i * 3] = Math.cos(e.a + t * .1 * e.v) * e.r; emberPos[i * 3 + 1] = e.y; emberPos[i * 3 + 2] = Math.sin(e.a + t * .1 * e.v) * e.r; } emberGeo.attributes.position.needsUpdate = true; }
-// 시대의 파편: 세 시대의 유물 조각(중세 금속편, 현대 기계편, 미래 유리편)이 파티 위를 천천히 돈다. 영웅을 가리지 않게 머리 위 높이에 둔다.
+// 시대의 나침반: 세 시대의 유물 조각(중세 금속편, 현대 기계편, 미래 유리편)이 파티 위를 천천히 돈다. 영웅을 가리지 않게 머리 위 높이에 둔다.
 const ERA_COL = [0xffb35a, 0x5fe6ff, 0xb48cff];
 const lantern = new THREE.Group();
 const shards = [];
@@ -206,7 +206,7 @@ function computeSynergy(ids) {
   if (cnt.medieval >= 2) { S.hp *= cnt.medieval >= 3 ? 1.3 : 1.12; S.regen += cnt.medieval >= 3 ? 1.5 : .5; S.chips.push(`중세 ${cnt.medieval}: 체력/회복`); }
   if (cnt.modern >= 2) { S.rate *= cnt.modern >= 3 ? 1.25 : 1.1; S.dmg *= cnt.modern >= 3 ? 1.1 : 1; S.chips.push(`현대 ${cnt.modern}: 공속/치명`); }
   if (cnt.space >= 2) { S.cdr *= cnt.space >= 3 ? .7 : .85; S.aoe *= cnt.space >= 3 ? 1.25 : 1.1; S.chips.push(`우주 ${cnt.space}: 쿨다운/범위`); }
-  if (cnt.medieval && cnt.modern && cnt.space) { S.gold *= 1.2; S.dmg *= 1.05; S.chips.push('파편 연합: 엠버 +20%, 피해 +5%'); }
+  if (cnt.medieval && cnt.modern && cnt.space) { S.gold *= 1.2; S.dmg *= 1.05; S.chips.push('나침반 연합: 엠버 +20%, 피해 +5%'); }
   if (roles.tank && roles.aura) { S.taken *= .85; S.chips.push('방패+오라: 받는 피해 -15%'); }
   if (roles.control && roles.caster) { S.aoe *= 1.25; S.chips.push('제어+마법: 범위 피해 +25%'); }
   if ((roles.engineer || roles.trapper) && roles.tank) { S.turret *= 1.3; S.chips.push('설치+방패: 설치물 +30%'); }
@@ -215,7 +215,7 @@ function computeSynergy(ids) {
 }
 
 // ---------- menu ----------
-const SKILL_DESC = { barrier: '파편 방벽: 4초간 파티 전체 받는 피해 -50%', heal: '치유: 파티와 파편을 회복', aoe: '범위 마법: 적 무리에 광역 피해와 감속', pull: '중력장: 적을 끌어당기고 늦춤', turret: '포탑 설치: 일정 시간 자동 사격', trap: '함정 설치: 밟으면 폭발하며 감속', volley: '연속 사격: 여러 발을 연달아 발사', dash: '돌진 타격: 적에게 뛰어들어 범위 피해', aura: '지휘 오라: 파티 공격 속도 +25% (5초)', gold: '보급' };
+const SKILL_DESC = { barrier: '나침반 방벽: 4초간 파티 전체 받는 피해 -50%', heal: '치유: 파티와 나침반을 회복', aoe: '범위 마법: 적 무리에 광역 피해와 감속', pull: '중력장: 적을 끌어당기고 늦춤', turret: '포탑 설치: 일정 시간 자동 사격', trap: '함정 설치: 밟으면 폭발하며 감속', volley: '연속 사격: 여러 발을 연달아 발사', dash: '돌진 타격: 적에게 뛰어들어 범위 피해', aura: '지휘 오라: 파티 공격 속도 +25% (5초)', gold: '보급' };
 let eraTab = 'all';
 function renderMenu() {
   $('contBtn').classList.toggle('hidden', !save.run); if (save.run) $('contBtn').textContent = `이어하기 (스테이지 ${save.run.wave} · Lv${save.run.level})`;
@@ -283,21 +283,21 @@ const STORY = {
   // who: 영웅 id, null: 나레이션. 해당 영웅이 파티에 없으면 그 대사는 alt(중립 나레이션)로 바꾸고, alt가 없으면 생략한다(다른 영웅이 대신 말하지 않음). 모든 대사는 자체 작성.
   intro: [
     { who: null, t: '세 시대가 한 하늘 아래 겹친 밤. 갈라진 하늘 틈, 균열에서 쏟아진 어둠이 모든 불빛을 삼키고 있었다.' },
-    { who: 'w_medieval', t: '마지막 파편이 아직 빛나고 있다. 이 빛이 꺼지면 돌아갈 길도 같이 사라진다.', alt: '마지막 파편이 아직 빛나고 있었다. 이 빛이 꺼지면 돌아갈 길도 같이 사라질 것이다.' },
+    { who: 'w_medieval', t: '마지막 나침반이 아직 빛나고 있다. 이 빛이 꺼지면 돌아갈 길도 같이 사라진다.', alt: '마지막 나침반이 아직 빛나고 있었다. 이 빛이 꺼지면 돌아갈 길도 같이 사라질 것이다.' },
     { who: 'm_farmer', t: '성벽이 있던 자리에 철골이 서 있고, 그 위로 별이 부서지고 있어요. 대체 몇 개의 세계가 섞인 거죠?' },
     { who: 'w_soldier', t: '균열의 가장자리는 세 가지 빛깔로 울고 있어. 전부 따라가 보면 중심에 닿을 거야.', alt: '균열의 가장자리가 세 가지 빛깔로 울고 있었다. 따라가 보면 중심에 닿을 것 같았다.' },
-    { who: 'm_king', t: '재가 된 왕국의 왕으로서 명한다. 파편을 지켜라. 그리고 균열의 끝까지 가자.', alt: '누군가 말했다. 파편을 지키고, 균열의 끝까지 가자고.' },
+    { who: 'm_king', t: '재가 된 왕국의 왕으로서 명한다. 나침반을 지켜라. 그리고 균열의 끝까지 가자.', alt: '누군가 말했다. 나침반을 지키고, 균열의 끝까지 가자고.' },
   ],
   // 구역 도입 장면: 구역이 바뀔 때 한 번씩(save.story). 8구역 이후 순환 시 zone_loop.
   zone_1: [
     { who: null, t: '폐허의 모래가 식고, 길 끝에 겹겹이 쌓인 선로와 철골이 나타났다. 어느 시대의 것인지 아무도 알 수 없었다.' },
     { who: 'w_soldier', t: '저 아래로 굴러다니는 놈들이 달라졌어. 이쪽 목소리를 듣고 먼저 뛰어든다.', alt: '발밑에서 무언가 달려오는 소리가 났다. 이번 적들은 먼저 뛰어들었다.' },
-    { who: null, t: '파편의 빛이 한 걸음 앞에서 흔들렸다. 등불은 계속 길을 비췄다.' },
+    { who: null, t: '나침반의 빛이 한 걸음 앞에서 흔들렸다. 등불은 계속 길을 비췄다.' },
   ],
   zone_2: [
     { who: null, t: '공기가 시큼해졌다. 안개 너머에서 무언가 침을 뱉듯 빛을 쏘아 보냈다.' },
     { who: 'm_farmer', t: '멀리서 쏘는 것들이 있어요. 가까이 붙기 전에 먼저 맞아야 해요.', alt: '멀리서 쏘는 것들이 있었다. 가까이 붙기 전에 먼저 맞아야 했다.' },
-    { who: null, t: '파편이 낮게 울었다. 이곳에서는 한 곳에 머물면 안 된다는 뜻 같았다.' },
+    { who: null, t: '나침반이 낮게 울었다. 이곳에서는 한 곳에 머물면 안 된다는 뜻 같았다.' },
   ],
   zone_3: [
     { who: null, t: '바닥이 갈라지며 끈적한 어둠이 번졌다. 쓰러뜨린 것이 둘로 갈라져 다시 일어섰다.' },
@@ -307,7 +307,7 @@ const STORY = {
   zone_4: [
     { who: null, t: '붉은 하늘 아래 방패를 든 해골과 불붙은 무언가가 줄지어 다가왔다. 그중 몇은 불을 품고 달려들었다.' },
     { who: 'w_medieval', t: '터지는 것들은 거리를 두고 처리한다. 방패는 정면을 피해 부순다.', alt: '터지는 것들은 거리를 두고 처리해야 했다. 방패는 정면을 피해야 부서졌다.' },
-    { who: null, t: '파편의 불꽃이 가장 밝게 타올랐다. 하지만 이 길은 아직 중간이었다.' },
+    { who: null, t: '나침반의 불꽃이 가장 밝게 타올랐다. 하지만 이 길은 아직 중간이었다.' },
   ],
   zone_5: [
     { who: null, t: '발밑으로 계단이 열렸다. 잠긴 지하철, 끊긴 불빛 사이로 쥐떼가 선로를 타고 달려왔다.' },
@@ -315,33 +315,33 @@ const STORY = {
     { who: null, t: '승강장 표지판은 이미 지워진 이름을 가리키고 있었다.' },
   ],
   zone_6: [
-    { who: null, t: '결정이 나무처럼 자란 숲. 가지마다 파편이 얼어붙어, 걸을 때마다 유리 소리가 났다.' },
+    { who: null, t: '결정이 나무처럼 자란 숲. 가지마다 빛 조각이 얼어붙어, 걸을 때마다 유리 소리가 났다.' },
     { who: 'm_farmer', t: '저 반짝이는 해골들, 빠른 대신 한 번 맞으면 깨질 것 같아요.', alt: '반짝이는 해골들은 빠른 대신 한 번 맞으면 깨질 것 같았다.' },
     { who: null, t: '유리에 비친 하늘에는 세 시대의 달이 한꺼번에 떠 있었다.' },
   ],
   zone_7: [
     { who: null, t: '세 시대의 식물이 한 뿌리에서 자라는 정원. 이곳의 적은 지금까지 만난 모든 것을 닮아 있었다.' },
     { who: 'm_king', t: '여기가 균열의 심장에 가까운 곳이다. 모든 방식으로 오는 적을 모든 방식으로 막아라.', alt: '여기가 균열의 심장에 가까운 곳이라고 누군가 말했다. 모든 방식으로 오는 적을 막아야 했다.' },
-    { who: null, t: '정원의 끝에서 파편이 처음으로 두 번 울렸다.' },
+    { who: null, t: '정원의 끝에서 나침반이 처음으로 두 번 울렸다.' },
   ],
   zone_loop: [
     { who: null, t: '균열이 다시 처음의 길을 열었다. 같은 풍경 같지만, 적의 걸음은 이전보다 거칠어졌다.' },
-    { who: 'w_medieval', t: '끝은 아직 아니다. 파편을 다시 지키자.', alt: '끝은 아직 아니었다. 파편을 다시 지켜야 했다.' },
+    { who: 'w_medieval', t: '끝은 아직 아니다. 나침반을 다시 지키자.', alt: '끝은 아직 아니었다. 나침반을 다시 지켜야 했다.' },
     { who: null, t: '등불은 꺼지지 않았다.' },
   ],
   boss_trex_post: [
     { who: null, t: '거대한 포효가 잦아들고, 균열이 한 번 더 크게 흔들렸다.' },
     { who: 'w_soldier', t: '저런 게 더 있다는 거지. 다음 길목까지 숨 돌릴 틈이 없겠어.', alt: '저런 것이 더 있을 것 같았다. 다음 길목까지 숨 돌릴 틈이 없었다.' },
-    { who: null, t: '파편이 다시 밝아졌다.' },
+    { who: null, t: '나침반이 다시 밝아졌다.' },
   ],
-  // 장면 전환: 보스 등장 전, 첫 길목에서 파편을 공명시킨 뒤. 각 장면은 한 번만 나온다(save.story[key]).
+  // 장면 전환: 보스 등장 전, 첫 길목에서 나침반을 공명시킨 뒤. 각 장면은 한 번만 나온다(save.story[key]).
   boss_ogre_pre: [
     { who: null, t: '길 한가운데, 균열에서 떨어진 거인이 돌 같은 어깨를 들썩이며 일어섰다.' },
-    { who: 'w_medieval', t: '균열에서 떨어진 놈이군. 파편 앞에서 물러서면 이 길은 여기서 끝이다.', alt: '파편 앞에서 물러서면 이 길은 여기서 끝난다. 모두가 그것을 알았다.' },
+    { who: 'w_medieval', t: '균열에서 떨어진 놈이군. 나침반 앞에서 물러서면 이 길은 여기서 끝이다.', alt: '나침반 앞에서 물러서면 이 길은 여기서 끝난다. 모두가 그것을 알았다.' },
     { who: 'w_soldier', t: '머리부터 노릴게. 앞은 부탁해.' },
   ],
   boss_ogre_post: [
-    { who: null, t: '거인이 쓰러진 자리에서 재가 흩어지고, 길목의 파편이 조용히 다시 빛을 받았다.' },
+    { who: null, t: '거인이 쓰러진 자리에서 재가 흩어지고, 길목의 나침반이 조용히 다시 빛을 받았다.' },
     { who: 'm_farmer', t: '불이 따뜻해졌어요. 다들 상처를 보여 주세요, 이번엔 제대로 감아 드릴게요.' },
     { who: 'm_king', t: '쉬는 건 이 불이 켜져 있는 동안뿐이다. 날이 밝기 전에 다음 길목까지 간다.', alt: '쉴 수 있는 건 이 불이 켜져 있는 동안뿐이었다. 날이 밝기 전에 다음 길목까지 가야 했다.' },
   ],
@@ -353,12 +353,12 @@ const STORY = {
   boss_mech_pre: [
     { who: null, t: '무너진 철골 사이에서 폐허의 기계가 눈을 떴다. 오래 꺼져 있던 붉은 빛이 다시 들어왔다.' },
     { who: 'w_soldier', t: '아직 움직이다니. 이 균열은 시대를 가리지 않는군.' },
-    { who: 'm_king', t: '쇠로 된 적이라도 파편의 빛은 꺼뜨리지 못한다. 진형을 유지하라.', alt: '쇠로 된 적이라도 파편의 빛은 꺼뜨리지 못한다. 일행은 진형을 유지했다.' },
+    { who: 'm_king', t: '쇠로 된 적이라도 나침반의 빛은 꺼뜨리지 못한다. 진형을 유지하라.', alt: '쇠로 된 적이라도 나침반의 빛은 꺼뜨리지 못한다. 일행은 진형을 유지했다.' },
   ],
   boss_mech_post: [
-    { who: null, t: '붉은 빛이 꺼지고, 철골 사이로 바람이 지나갔다. 균열은 아직 닫히지 않았다. 파편이 한 뼘 더 먼 곳을 비추었다.' },
+    { who: null, t: '붉은 빛이 꺼지고, 철골 사이로 바람이 지나갔다. 균열은 아직 닫히지 않았다. 나침반이 한 뼘 더 먼 곳을 비추었다.' },
     { who: 'm_king', t: '여기까지가 첫 길이다. 균열은 더 깊은 곳으로 이어진다. 다음 원정을 준비하라.', alt: '여기까지가 첫 길이었다. 균열은 더 깊은 곳으로 이어지고 있었다. 일행은 다음 원정을 준비했다.' },
-    { who: 'w_medieval', t: '파편이 남아 있는 한 길도 남아 있다. 다시 나서자.', alt: '파편이 남아 있는 한, 길도 남아 있었다.' },
+    { who: 'w_medieval', t: '나침반이 남아 있는 한 길도 남아 있다. 다시 나서자.', alt: '나침반이 남아 있는 한, 길도 남아 있었다.' },
   ],
 };
 let CINE = null;
@@ -486,7 +486,7 @@ function updateHUD() {
   $('flareBtn').textContent = G.flare >= 1 ? '플레어 발사!' : `플레어 ${Math.floor((G.flare || 0) * 100)}%`; $('flareBtn').classList.toggle('ready', G.flare >= 1);
   $('wave').textContent = G.wave; $('kills').textContent = G.kills; $('embers').textContent = G.earned;
   $('lanternFill').style.width = Math.min(100, G.packsDone / 4 * 100) + '%';
-  $('lanternTxt').textContent = `${ZONES[Math.max(0, Math.floor((G.wave - 1) / 5)) % ZONES.length].name} · 파편 ×${G.flames} · ${Math.min(G.packNo, 3)}/3 무리${G.packsDone >= 4 ? ' · 보스 격파' : ''} · Lv${G.level} (${Math.floor(G.xp)}/${xpNeed(G.level)})`;
+  $('lanternTxt').textContent = `${ZONES[Math.max(0, Math.floor((G.wave - 1) / 5)) % ZONES.length].name} · 나침반 ×${G.flames} · ${Math.min(G.packNo, 3)}/3 무리${G.packsDone >= 4 ? ' · 보스 격파' : ''} · Lv${G.level} (${Math.floor(G.xp)}/${xpNeed(G.level)})`;
   G.heroes.forEach(h => { h.ui.classList.toggle('dead', !h.alive); h.ui.querySelector('.hp').style.width = Math.max(0, h.hp / h.maxhp * 100) + '%'; const cdv = 1 - Math.max(0, h.skCd) / (h.def.skill.cd * G.S.cdr * G.bonus.cdr); h.ui.querySelector('.cd').style.width = Math.min(100, cdv * 100) + '%'; });
   $('modeBtn').textContent = manual ? '수동 (Space)' : '위임 (Space)';
   if (G.boss && G.boss.alive) { $('bossBar').classList.remove('hidden'); $('bossName').textContent = G.boss.def.name + (G.boss.ph2 ? ' · 격분' : ''); $('bossFill').style.width = Math.max(0, G.boss.hp / G.boss.maxhp * 100) + '%'; } else $('bossBar').classList.add('hidden');
@@ -528,7 +528,7 @@ function waveComposition(w) {
     if (w < 3 && (k === 'skeleton' || k === 'shield_skel')) k = 'zombie';
     q.push(k);
   }
-  // 정예: 재생 골렘은 파편의 심장 이후 구역(4 이상)에서, 그 외엔 기존 용암 골렘
+  // 정예: 재생 골렘은 나침반의 심장 이후 구역(4 이상)에서, 그 외엔 기존 용암 골렘
   if (w >= 3 && w % 3 === 0 && w % 5 !== 0) q.push(zk >= 4 && zk !== 5 ? 'regen_golem' : 'lava');
   return q;
 }
@@ -574,7 +574,7 @@ function stageFlow(dt) {
     if (!alive.length && !G.spawnQ.length) {
       G.heroes.forEach(h => { if (!h.alive) { h.alive = true; h.hp = h.maxhp * .4; h.inst.wrap.visible = true; play(h.inst, h.clips.idle); } else h.hp = Math.min(h.maxhp, h.hp + h.maxhp * Math.min(.4, .03 + .025 * G.camp.dress)); });
       G.waveActive = false; G.stT = 0; G.packsDone++; if (save.autoCamp) autoCamp(); campHint();
-      if (G.state === 'boss') { G.boss = null; G.packsDone = 4; G.state = 'relight'; G.maxStage = Math.max(G.maxStage, G.wave); toast('길목의 파편을 공명시킵니다'); G.postBeat = false; G.heroes.forEach(h => { h.alive = true; h.hp = h.maxhp; h.inst.wrap.visible = true; }); G.tonics = maxTonics(); }
+      if (G.state === 'boss') { G.boss = null; G.packsDone = 4; G.state = 'relight'; G.maxStage = Math.max(G.maxStage, G.wave); toast('길목의 나침반을 공명시킵니다'); G.postBeat = false; G.heroes.forEach(h => { h.alive = true; h.hp = h.maxhp; h.inst.wrap.visible = true; }); G.tonics = maxTonics(); }
       else { G.state = 'breather'; }
     }
   } else if (G.state === 'breather') {
@@ -603,7 +603,7 @@ function spawnEnemy(key) {
   G.enemies.push(e); if (d.boss) G.boss = e; return e;
 }
 function nearest(list, p, maxd = 1e9) { let b = null, bd = maxd; for (const o of list) { if (o.alive === false) continue; const dd = o.pos.distanceTo(p); if (dd < bd) { bd = dd; b = o; } } return b; }
-// ---------- 파편 반경 / 램프유 / 플레어 (원작 규칙을 참고한 독립 구현) ----------
+// ---------- 나침반 반경 / 램프유 / 플레어 (원작 규칙을 참고한 독립 구현) ----------
 const lightCarrier = () => G.heroes.find(h => h.alive) || G.heroes[0];
 const cardLv = id => (G.cardStack && G.cardStack[id]) || 0;
 const lightRadius = () => 9 * (1 + .06 * G.camp.oil + .15 * cardLv('p:light')) * (.72 + .0933 * G.flames);
@@ -614,7 +614,7 @@ function fireFlare() {
   const dmg = G.heroes.reduce((a, h) => a + ((h.def.dmg || 0) * G.bonus.atk * (h.mul || 1) * (h.gm ? h.gm.atk : 1) * G.S.dmg), 0) * 1.5 * pf;
   G.enemies.forEach(e => { if (e.alive && Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z) < r) damageEnemy(e, dmg); });
   G.heroes.forEach(h => { if (h.alive) h.hp = Math.min(h.maxhp, h.hp + h.maxhp * .1); });
-  ring(c.pos, r, 0x9fdcff, .7); try { fxPlay('light', c.pos, Math.min(.8, Math.max(.5, r / 14))); } catch (e) { } toast('파편 플레어!'); return true;
+  ring(c.pos, r, 0x9fdcff, .7); try { fxPlay('light', c.pos, Math.min(.8, Math.max(.5, r / 14))); } catch (e) { } toast('나침반 플레어!'); return true;
 }
 function damageEnemy(e, dmg, noLight) {
   if (!e.alive) return; if (e.def.armor) dmg *= e.def.armor; if (!noLight && inLight(e.pos)) dmg *= 1 + .02 * G.camp.oil + .04; e.hp -= dmg; e.hitFlash = .12; dmgText(e.pos, dmg); try { fxHit(e, dmg); } catch (er) { }
@@ -628,7 +628,7 @@ function dmgText(pos, dmg) {
   dmgLayer.appendChild(el); requestAnimationFrame(() => { el.style.transform = 'translateY(-26px)'; el.style.opacity = 0; }); setTimeout(() => el.remove(), 650);
 }
 function damageHero(h, dmg) {
-  if (!h.alive) return; h.hp -= dmg * G.S.taken * (h.gm ? h.gm.ward : 1) * (h.shield > 0 ? .5 : 1); // 파편 방벽: 지속시간 동안 받는 피해 50%(내 설계, 이전엔 배선 누락)
+  if (!h.alive) return; h.hp -= dmg * G.S.taken * (h.gm ? h.gm.ward : 1) * (h.shield > 0 ? .5 : 1); // 나침반 방벽: 지속시간 동안 받는 피해 50%(내 설계, 이전엔 배선 누락)
   if (h.hp <= 0) { h.hp = 0; h.alive = false; h.downT = 20; G.st.downs++; play(h.inst, h.clips.die, { loop: false }); }
   else if (h.busy <= 0 && Math.random() < .15) { h.busy = .4; play(h.inst, h.clips.hit, { loop: false }); }
 }
@@ -746,7 +746,7 @@ function end(win) {
   let retryStop = null, retryDone = false;
   const armRetry = () => { if (retryStop) retryStop(); retryStop = countdown(m, 8, () => { if (!retryDone && save.autoRetry && G && G.over) { retryDone = true; startGame(); } }, '자동으로 다시 출정 (화면을 누르면 멈춤)'); };
   const render = () => {
-    m.innerHTML = `<h1>파편의 빛이 꺼졌습니다</h1><p>도달 스테이지 ${G.maxStage} · 레벨 ${G.level} · 처치 ${G.kills} · 유물 ${G.relics} · 획득 엠버 ${gain}</p><p>보유 엠버 <b>${save.embers}</b> (영구 강화: 다음 런부터 계속 적용)</p>` +
+    m.innerHTML = `<h1>나침반의 빛이 꺼졌습니다</h1><p>도달 스테이지 ${G.maxStage} · 레벨 ${G.level} · 처치 ${G.kills} · 유물 ${G.relics} · 획득 엠버 ${gain}</p><p>보유 엠버 <b>${save.embers}</b> (영구 강화: 다음 런부터 계속 적용)</p>` +
       BOONS.map(b => { const lv = boonLv(b[0]), mx = lv >= b[4]; return `<button class="opt" data-b="${b[0]}" ${mx || save.embers < boonCost(b[0]) ? 'disabled' : ''}><b>${b[1]}</b> ${lv}/${b[4]}<br>${b[2]} · ${mx ? '최대' : '비용 ' + boonCost(b[0])}</button>`; }).join('') +
       '<br><button class="mbtn" id="again">다시 출정</button><div class="endrow"><button class="ghost" id="arBtn"></button><button class="ghost" id="tomenu">영웅 선택으로</button></div><p id="cd" style="opacity:.7;font-size:12px;margin:10px 0 0"></p>';
     const ar = $('arBtn'); ar.textContent = '자동 재도전: ' + (save.autoRetry ? '켜짐' : '꺼짐'); ar.onclick = e => { e.stopPropagation(); save.autoRetry = !save.autoRetry; persist(); render(); if (save.autoRetry) armRetry(); else if (retryStop) retryStop(); };
@@ -789,13 +789,13 @@ function dropLoot(e) {
   }
 }
 // ---------- 은화로 캠프 자동 강화 ----------
-const CAMP = [['whet', '숫돌', '공격력', 8, 45, 1], ['dress', '붕대', '체력', 8, 45, 1.05], ['oil', '공명액', '파편 반경과 빛 속 회복/피해', 6, 60, 1.5], ['tonic', '탕약', '탕약 개수와 회복량', 1, 70, 1.7]];
+const CAMP = [['whet', '숫돌', '공격력', 8, 45, 1], ['dress', '붕대', '체력', 8, 45, 1.05], ['oil', '공명액', '나침반 반경과 빛 속 회복/피해', 6, 60, 1.5], ['tonic', '탕약', '탕약 개수와 회복량', 1, 70, 1.7]];
 const campCost = id => { const c = CAMP.find(x => x[0] === id); return Math.round(c[4] * Math.pow(1.42, G.camp[id])); };
 function buyCamp(id) {
   const c = CAMP.find(x => x[0] === id), n = G.camp[id]; if (G.earned < campCost(id)) return false; G.earned -= campCost(id); G.camp[id]++;
   if (id === 'whet') G.bonus.atk *= (1 + .08 * (n + 1)) / (1 + .08 * n);
   else if (id === 'dress') { const k = (1 + .08 * (n + 1)) / (1 + .08 * n); G.heroes.forEach(h => { h.maxhp *= k; h.hp *= k; }); }
-  else if (id === 'oil') { /* 파편 반경/빛 속 효과는 G.camp.oil에서 직접 계산 */ }
+  else if (id === 'oil') { /* 나침반 반경/빛 속 효과는 G.camp.oil에서 직접 계산 */ }
   else G.tonics = Math.min(maxTonics(), G.tonics + 1);
   toast(`캠프: ${c[1]} ${G.camp[id]}`);
 }
@@ -875,7 +875,7 @@ function cardPool() {
   pool.push({ id: 'p:dmg', name: '날 선 칼날', desc: '파티 전체 공격력 +10%', apply: G => G.bonus.atk *= 1.1 });
   pool.push({ id: 'p:hp', name: '단련', desc: '파티 전체 체력 +12%', apply: G => G.heroes.forEach(h => { h.maxhp *= 1.12; h.hp *= 1.12; }) });
   pool.push({ id: 'p:haste', name: '빠른 행군', desc: '파티 전체 공격 속도 +7%', apply: G => G.bonus.rate *= 1.07 });
-  pool.push({ id: 'p:light', name: '밝은 파편', desc: '파편 반경 +15%', apply: G => {} });
+  pool.push({ id: 'p:light', name: '밝은 나침반', desc: '나침반 반경 +15%', apply: G => {} });
   pool.push({ id: 'p:flare', name: '가득 찬 저장고', desc: '플레어 충전 +30%, 위력 +30%', apply: G => {} });
   pool.push({ id: 'p:gold', name: '약탈꾼', desc: '획득 은화 +25%', apply: G => G.bonus.gold *= 1.25 });
   const roles = [...new Set(G.heroes.map(h => h.def.role))];
@@ -1099,7 +1099,7 @@ function update(dt) {
   G.turrets = G.turrets.filter(t => { if (t.life <= 0) scene.remove(t.mesh); return t.life > 0; });
   // fx
   stepFx(dt);
-  if (!G.over && G.state !== 'wipe' && G.state !== 'init' && living.length === 0 && G.heroes.length) { G.state = 'wipe'; G.stT = 0; G.flames--; toast(G.flames > 0 ? '파편 하나가 빛을 잃었습니다' : '마지막 파편이 빛을 잃었습니다'); }
+  if (!G.over && G.state !== 'wipe' && G.state !== 'init' && living.length === 0 && G.heroes.length) { G.state = 'wipe'; G.stT = 0; G.flames--; toast(G.flames > 0 ? '나침반 하나가 빛을 잃었습니다' : '마지막 나침반이 빛을 잃었습니다'); }
   // lantern glow
   const pulse = .85 + Math.sin(G.t * 3) * .1; lantern.userData.light.intensity = 110 * pulse * (.72 + .0933 * Math.max(0, G.flames));
   { const c = new THREE.Vector3(); let n = 0; living.forEach(h => { c.add(h.pos); n++; }); if (n) { c.multiplyScalar(.75 / n); c.x += PORT ? 1.5 : 3; camTarget.lerp(c, Math.min(1, dt * 3)); camera.position.copy(camTarget).add(camOff); camera.lookAt(camTarget.x, .5, camTarget.z + 1); } }
@@ -1157,7 +1157,7 @@ function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), .05);
   if (G && !G.over && !G.paused && !G.storyOpen && $('loading').classList.contains('hidden')) { const n = TS * save.speed; for (let i = 0; i < n && G && !G.over && !G.paused && !G.storyOpen; i++) update(dt); }
-  if (CINE) { CINE.tick(dt); lantern.position.set(CINE.lx + 3.2, 0, CINE.cz); lantern.scale.setScalar(.62); tickShards(performance.now() / 1000); }   // 인트로 중에는 update가 멈춰 있어 파편을 여기서 직접 움직인다
+  if (CINE) { CINE.tick(dt); lantern.position.set(CINE.lx + 3.2, 0, CINE.cz); lantern.scale.setScalar(.62); tickShards(performance.now() / 1000); }   // 인트로 중에는 update가 멈춰 있어 나침반을 여기서 직접 움직인다
   if (composer) composer.render(); else renderer.render(scene, camera);
 }
 buildWorld(0);
