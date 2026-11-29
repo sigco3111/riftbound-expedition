@@ -155,10 +155,10 @@ const shards = [];
 }
 // 나침반: 파티가 지키는 대상. 시대 조각 세 개는 세계관 연출로 그대로 두고, 파티 앞 높이에 나침반 하나를 띄운다(CC0, Grab3D Brass Compass).
 let compassObj = null;
-try { new GLTFLoader().load('assets/props/compass.glb', g => { const o = g.scene; o.scale.setScalar(14); o.traverse(n => { if (n.isMesh && n.material) { n.castShadow = false; n.material.metalness = 0; n.material.roughness = 1; n.material.color.multiplyScalar(.28); if (n.material.emissive) n.material.emissive.setHex(0); n.material.envMapIntensity = 0; } }); const c = new THREE.Group(); c.add(o); c.position.set(3.4, 1.9, -2.2); c.rotation.x = .85; lantern.add(c); compassObj = c; }, undefined, () => { }); } catch (e) { }
+try { new GLTFLoader().load('assets/props/compass.glb', g => { const o = g.scene; o.scale.setScalar(12); o.traverse(n => { if (n.isMesh && n.material) { n.castShadow = false; n.material.metalness = 0; n.material.roughness = 1; n.material.color.multiplyScalar(.28); if (n.material.emissive) n.material.emissive.setHex(0); n.material.envMapIntensity = 0; } }); const c = new THREE.Group(); c.add(o); c.position.set(-2.0, 1.5, 2.6); c.rotation.x = .85; lantern.add(c); compassObj = c; shards.forEach(sh => { sh.m.visible = false; }); }, undefined, () => { }); } catch (e) { }
 const _ec = new THREE.Color(), _ec2 = new THREE.Color();
 function tickShards(t) {
-  if (compassObj) { compassObj.position.y = 1.9 + Math.sin(t * 1.3) * .1; compassObj.rotation.y = Math.sin(t * .5) * .6; }
+  if (compassObj) { compassObj.position.y = 1.5 + Math.sin(t * 1.3) * .1; compassObj.rotation.y = Math.sin(t * .5) * .6; }
   for (const s of shards) { const a = s.a + t * s.sp; s.m.position.set(Math.cos(a) * s.r, s.y + Math.sin(t * 1.1 + s.a * 3) * .12, Math.sin(a) * s.r * .55); s.m.rotation.y = t * s.spin + s.a; s.m.rotation.x = .12 * Math.sin(t * .8 + s.a); }
   const k = (t / 8) % 3, i = Math.floor(k), f = k - i; _ec.setHex(ERA_COL[i % 3]); _ec2.setHex(ERA_COL[(i + 1) % 3]); _ec.lerp(_ec2, f).lerp(_ec2.setHex(0xe6f2ff), .65); lantern.userData.light.color.copy(_ec);
 }
