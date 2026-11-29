@@ -671,7 +671,7 @@ function stageFlow(dt) {
   } else if (G.state === 'breather') {
     if (G.stT > 1) { G.state = 'walk'; G.nextW = G.W + 8 + Math.random() * 3; G.stT = 0; }
   } else if (G.state === 'relight') {
-    if (G.stT > 1.3 && !G.postBeat) { G.postBeat = true; storyBeat(bossBeat('post'), G.wave === ZONES.length * 5 ? () => storyBeat('ending') : null); }   // 보스가 사라진 뒤
+    if (G.stT > 1.3 && !G.postBeat) { G.postBeat = true; storyBeat(bossBeat('post'), G.wave === ZONES.length * 5 ? () => { if (G) G.storyOpen = true; setTimeout(() => { if (G) G.storyOpen = false; storyBeat('ending'); }, 900); } : null); }   // 보스가 사라진 뒤. 체인된 결말은 이전 장면 페이드 뒤 900ms 후
     if (G.stT > 2.2 && !G.storyOpen) { G.state = 'choice'; offerUpgrade(); }
   } else if (G.state === 'wipe') {
     if (G.stT > 2) {
