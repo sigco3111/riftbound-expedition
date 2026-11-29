@@ -117,6 +117,7 @@ function buildWorld(zi) {
   for (let i = 0; i < 16; i++) { const x = (rnd() - .5) * SZ; spec.push({ kind: Z.mix[Math.floor(rnd() * Z.mix.length)], x, z: roadZ(x) - (9 + rnd() * 22), ry: rnd() * 6.28, rz: (rnd() - .5) * .35, s: .9 + rnd() * .8 }); }
   // 새 구역 전용 소품은 길 가까이에도 세워 화면에서 읽히게 한다
   for (const k of Z.mix.filter(k => k >= 4)) for (let i = 0; i < (k === 5 ? 2 : 4); i++) { const x = (rnd() - .5) * SZ; spec.push({ kind: k, x, z: roadZ(x) - (5.5 + rnd() * 5), ry: rnd() * 6.28, rz: (rnd() - .5) * .2, s: k === 5 ? .9 + rnd() * .3 : 1.2 + rnd() * .6 }); }
+  spec.forEach(p => { if (p.kind === 2) { p.s = Math.min(p.s, .95); p.z = Math.min(p.z, roadZ(p.x) - 15); } }); // 우주선 소품은 크고 밝아 전투 시야를 덮으므로 작게, 멀리 둔다
   for (let i = 0; i < 12; i++) { const x = (rnd() - .5) * SZ, side = rnd() < .5 ? -1 : 1; spec.push({ rock: .3 + rnd() * .5, x, z: roadZ(x) + side * (3.5 + rnd() * 18) }); }
   for (let c = -1; c <= 1; c++) for (const p of spec) {
     let o; if (p.rock) { o = useProp('rock'); if (o) { o.scale.setScalar(p.rock * 1.6); o.rotation.y = p.x; o.position.set(p.x + c * SZ, 0, p.z); } else { o = new THREE.Mesh(new THREE.DodecahedronGeometry(p.rock), M.stone); o.position.set(p.x + c * SZ, .2, p.z); } }
