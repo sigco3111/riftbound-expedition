@@ -517,11 +517,19 @@ const VARS = {
   bomber: { base: 'rat', name: '폭주 쥐', tint: 0xffe05a, sc: 1.2, hp: .7, bomb: 1, speedK: 1.4 },
   regen_golem: { base: 'lava', name: '재생 골렘', tint: 0x8affb0, regen: .02, armor: .8 },
   glass_skel: { base: 'skeleton', name: '유리 해골', tint: 0xa8f0ff, hp: .55, speedK: 1.5, dmgK: 1.3 },
+  // 구역 정예(구역마다 3번째 스테이지에 1마리): 새 모델 없이 기존 모델을 크게 키우고 구역 규칙에 맞춘 행동을 준다. rew는 정예 보상(>=15)
+  el_0: { base: 'skeleton', name: '성문 철갑병', tint: 0xc9b27a, sc: 1.7, hp: 9, armor: .6, dmgK: 1.6, rew: 15 },
+  el_1: { base: 'rat', name: '폭주 선봉쥐', tint: 0xff7a4a, sc: 2.6, hp: 22, charge: 1, dmgK: 3, rew: 15 },
+  el_2: { base: 'zombie', name: '관제 독침체', tint: 0x7aff9c, sc: 1.5, hp: 7, ranged: 9, cd: 2.2, dmgK: 1.8, rew: 15 },
+  el_3: { base: 'zombie', name: '틈새 분열체', tint: 0xe08cff, sc: 1.8, hp: 8, split: 3, rew: 15 },
+  el_5: { base: 'rat', name: '선로 폭주체', tint: 0xffe05a, sc: 2.4, hp: 20, bomb: 1, speedK: 1.2, dmgK: 4, rew: 15 },
+  el_6: { base: 'skeleton', name: '결정 기사', tint: 0xa8f0ff, sc: 1.6, hp: 8, speedK: 1.25, dmgK: 1.9, armor: .8, rew: 15 },
+  el_7: { base: 'lava', name: '뿌리 수호자', tint: 0x9cff7a, regen: .012, armor: .75, rew: 15 },
 };
 function enemyDef(key) {
   const v = VARS[key]; if (!v) return ENEMIES[key];
   const b = ENEMIES[v.base];
-  return Object.assign({}, b, v, { hp: b.hp * (v.hp || 1), speed: b.speed * (v.speedK || 1), animSpeed: b.animSpeed * (v.speedK || 1), dmg: b.dmg * (v.dmgK || 1), h: b.h * (v.sc || 1), r: b.r * (v.sc || 1), reward: Math.max(1, Math.round(b.reward * 1.3)), cd: v.cd || b.cd, reach: v.bomb ? 1.2 : b.reach });
+  return Object.assign({}, b, v, { hp: b.hp * (v.hp || 1), speed: b.speed * (v.speedK || 1), animSpeed: b.animSpeed * (v.speedK || 1), dmg: b.dmg * (v.dmgK || 1), h: b.h * (v.sc || 1), r: b.r * (v.sc || 1), reward: v.rew || Math.max(1, Math.round(b.reward * 1.3)), cd: v.cd || b.cd, reach: v.bomb ? 1.2 : b.reach });
 }
 async function preloadEnemy(key) {
   if (VARS[key]) key = VARS[key].base;
@@ -618,7 +626,8 @@ function waveComposition(w) {
     q.push(k);
   }
   // 정예: 재생 골렘은 파편의 심장 이후 구역(4 이상)에서, 그 외엔 기존 용암 골렘
-  if (w >= 3 && w % 3 === 0 && w % 5 !== 0) q.push(zk >= 4 && zk !== 5 ? 'regen_golem' : 'lava');
+  if (w >= 3 && w % 3 === 0 && w % 5 !== 0 && inZ !== 2) q.push(zk >= 4 && zk !== 5 ? 'regen_golem' : 'lava');
+  if (inZ === 2 && w >= 3) q.push(VARS['el_' + zk] ? 'el_' + zk : (zk === 4 ? 'regen_golem' : 'lava'));   // 구역 정예: 구역당 1마리(3번째 스테이지, 보스 스테이지 아님)
   return q;
 }
 const BOSS_ORDER = ['ogre', 'trex', 'mech'];
