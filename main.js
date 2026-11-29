@@ -437,7 +437,7 @@ const ZRULE = [
 ];
 const zk = () => ((G && G.zone) | 0) % ZONES.length;
 const zrule = () => ZRULE[zk()];
-const zr = () => Q.get('norule') ? -1 : zk();   // ?norule=1: 구역 규칙을 끄고 비교하는 시험용(공개 플레이엔 영향 없음)
+const zr = () => zk();
 const hudRule = () => ` · 규칙 ${zrule().n}`;
 // 수호자: 구역 마지막 스테이지(5의 배수)의 보스 1마리를 그대로 쓰고(중복 출현/보상 2중 처리 없음), 이름·체력·2단계 소환만 바꾼다.
 const GUARD = [
