@@ -83,7 +83,7 @@ const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeo
 const PROP = {};
 const PROP_SPECS = [];
 for (const n of ['sedan', 'taxi', 'van', 'suv', 'truck', 'ambulance', 'delivery']) PROP_SPECS.push(['car', 'car-' + n + '.glb', 3.6, 'w', true]);
-PROP_SPECS.push(['pod', 'spaceCraft2.glb', 4.2, 'h'], ['crystal', 'detail_crystalLarge.glb', 4.2, 'h'], ['turret', 'weapon_cannon.glb', 1.3, 'h'], ['trap', 'detail_crystal.glb', .8, 'h'], ['spire', 'snow_detail_crystalLarge.glb', 6, 'h'], ['arch', 'towerSquareArch.glb', 5.4, 'w'], ['wall', 'wall.glb', 5.2, 'w'], ['rock', 'rocksSmall.glb', 1.6, 'w']);
+PROP_SPECS.push(['pod', 'spaceCraft2.glb', 3.2, 'h'], ['crystal', 'detail_crystalLarge.glb', 2.8, 'h'], ['turret', 'weapon_cannon.glb', 1.3, 'h'], ['trap', 'detail_crystal.glb', .8, 'h'], ['spire', 'snow_detail_crystalLarge.glb', 4, 'h'], ['arch', 'towerSquareArch.glb', 4.4, 'w'], ['wall', 'wall.glb', 5.2, 'w'], ['rock', 'rocksSmall.glb', 1.6, 'w']);
 const propLoad = ([key, file, size, mode, rot]) => new Promise(res => { try { new GLTFLoader().load('assets/props/' + file, g => { const o = g.scene; const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()); const k = size / (mode === 'h' ? sz.y : Math.max(sz.x, sz.z)); o.scale.setScalar(k); const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3()); o.position.set(-c.x, -b2.min.y, -c.z); const w = new THREE.Group(); w.add(o); if (rot && sz.z > sz.x) w.rotation.y = Math.PI / 2; const t = new THREE.Group(); t.add(w); res(t); }, undefined, () => res(null)); } catch (e) { res(null); } });
 const propDone = new Set();
 // 모든 월드/스킬 소품 모델이 올라올 때까지 기다린다. 실패하면 2회 재시도 후 명시적으로 실패시켜(시작 버튼으로 다시 시도) 도형 대체물로 시작하지 않는다.
