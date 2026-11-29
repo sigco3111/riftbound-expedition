@@ -930,14 +930,16 @@ function offerEvent(then) {
   G.evWave = G.wave; G.waveActive = false; G.paused = true;
   const m = $('modal'); m.classList.remove('hidden');
   m.innerHTML = `<h1>${ev.t}</h1><p>${ev.d}</p><button class="opt" data-ev="safe"><b>안전하게</b><br>${ev.safe} (물약 +1)</button><button class="opt" data-ev="risk"><b>위험을 감수한다</b><br>${ev.risk} (성공 50%: 엠버 +${20 + G.wave * 2}와 플레어 가득, 실패: 영웅 체력 -30%)</button>`;
-  let done = false;
-  m.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => {
-    if (done) return; done = true;
-    if (b.dataset.ev === 'safe') { G.tonics = Math.min(maxTonics(), G.tonics + 1); toast('물약을 얻었습니다'); }
+  let done = false, stop = null;
+  const pick = kind => {
+    if (done) return; done = true; stop && stop();
+    if (kind === 'safe') { G.tonics = Math.min(maxTonics(), G.tonics + 1); toast('물약을 얻었습니다'); }
     else if (Math.random() < .5) { G.earned += 20 + G.wave * 2; G.flare = 1; toast(`성공! 엠버 +${20 + G.wave * 2}`); }
     else { G.heroes.forEach(h => { if (h.alive) h.hp = Math.max(1, h.hp - h.maxhp * .3); }); toast('실패, 영웅들이 다쳤습니다'); }
     m.classList.add('hidden'); then();
-  });
+  };
+  stop = countdown(m, 12, () => pick('safe'), '안전한 선택으로 진행');
+  m.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => pick(b.dataset.ev));
 }
 function offerUpgrade() {
   if (G.wave % 5 === 3 && (G.evWave | 0) !== G.wave && !Q.get('noevent')) { offerEvent(offerUpgradeMain); return; }
