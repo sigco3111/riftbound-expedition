@@ -16,7 +16,6 @@
 
 ![구역 3](docs/screenshots/zone3.png)
 ![구역 5](docs/screenshots/zone5.png)
-![원정 종료와 영구 강화](docs/screenshots/gameover.png)
 
 ## 플레이 방법
 1. 출정 화면에서 영웅을 눌러 파티에 넣고 출정합니다.
