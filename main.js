@@ -463,11 +463,12 @@ function guardAdds(e) {
 // 예고 원(낙석/결정): 자동전투 영웅은 원 안에 있으면 벗어나고, 직접 조작(수동) 중이면 플레이어가 피한다.
 function hazard(pos, r, life) { (G.hazards = G.hazards || []).push({ pos: pos.clone(), r, until: G.t + life }); }
 function zoneNote(t) { const e = $('ruleNote'); if (!e) return; e.textContent = t; e.style.opacity = 1; clearTimeout(zoneNote.h); zoneNote.h = setTimeout(() => e.style.opacity = 0, 1800); }
-function showRuleBanner(zi) {
-  const R = ZRULE[zi % ZONES.length]; let tries = 0;
-  const go = () => { if (!G || G.over) return; if (document.getElementById('story') || G.paused || G.storyOpen) { if (++tries < 600) setTimeout(go, 500); return; }
-    const e = $('ruleBanner'); e.textContent = `구역 규칙 · ${R.n}: ${R.line}`; e.style.opacity = 1; clearTimeout(showRuleBanner.h); showRuleBanner.h = setTimeout(() => e.style.opacity = 0, 8000); };
-  go();
+// 규칙 배너: 구역 첫 진입 때 "대기" 상태로 두고, 이야기 장면/일시정지가 없는 프레임에서 한 번 표시한다(타이머로 기다리지 않음).
+function showRuleBanner(zi) { G.pendingRule = zi % ZONES.length; }
+function flushRuleBanner() {
+  if (G.pendingRule == null || document.getElementById('story') || G.paused || G.storyOpen) return;
+  const R = ZRULE[G.pendingRule]; G.pendingRule = null; const e = $('ruleBanner');
+  e.textContent = `구역 규칙 · ${R.n}: ${R.line}`; e.style.opacity = 1; clearTimeout(showRuleBanner.h); showRuleBanner.h = setTimeout(() => e.style.opacity = 0, 8000);
 }
 function zoneRuleStep(dt, living) {
   if (!G.waveActive || !living.length) return; const z = zr(), R = ZRULE[z] || {}; if (!R.t) return;
@@ -1150,7 +1151,7 @@ function update(dt) {
   }
   // aura buff handled as flat bonus on heroes with aura role: +25% to rate while buffT>0
   // enemies
-  const lp = CEN; zoneRuleStep(dt, living);
+  const lp = CEN; zoneRuleStep(dt, living); flushRuleBanner();
   for (const e of G.enemies) {
     if (!e.alive) { e.dying -= dt * 1.4; e.inst.wrap.scale.setScalar(Math.max(.001, e.dying)); e.inst.wrap.position.y = -(1 - Math.max(0, e.dying)) * .5; continue; }
     e.atkCd -= dt; e.slow = (e.slow || 0) - dt; e.hitFlash -= dt;
