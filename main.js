@@ -1023,6 +1023,16 @@ const ZONE_EVENTS = [
   { t: '유리 숲의 울림', d: '결정 가지가 서로 부딪히며 맑은 소리를 냅니다.', safe: '떨어진 조각만 줍는다', risk: '가장 큰 결정을 흔들어 떨어뜨린다' },
   { t: '시간의 정원 한가운데', d: '세 시대의 식물이 한 열매를 맺고 있습니다.', safe: '떨어진 열매만 줍는다', risk: '가지에 달린 열매를 따낸다' },
 ];
+const EV_OUT = [   // 구역 사건 결과 한 줄(안전/성공/실패): 다음 수호자와 나침반 단서로 이어진다
+  { safe: '약초를 챙겨 나오자 멀리서 석문이 낮게 울렸다. 문을 지키는 무언가가 깨어난 소리였다.', ok: '상자 바닥에 성문 문양이 새겨진 쇳조각이 있었다. 성문지기에게는 문이 곧 약점이라는 글귀가 함께였다.', fail: '벽이 무너져 상자는 묻혔다. 흙먼지 너머로 성문지기의 발소리만 가까워졌다.' },
+  { safe: '쓸 만한 부품만 챙겼다. 길 끝에서 폭주자의 엔진 소리가 점점 커졌다.', ok: '불빛의 정체는 아직 식지 않은 동력 코어였다. 폭주자도 이 열기에 끌려온 듯했다.', fail: '더미가 무너지며 부품이 흩어졌다. 소리를 들은 폭주자가 방향을 틀었다.' },
+  { safe: '신호를 피해 돌아가자 안개 속에서 신호음이 한 번 더 울렸다. 관제 잔해가 아직 깨어 있었다.', ok: '신호의 근원은 부서진 관제함이었다. 남은 기록에 잔해가 지키는 구역의 경로가 있었다.', fail: '신호가 갑자기 비명처럼 커졌다. 잔해가 이쪽을 향해 조준을 맞췄다.' },
+  { safe: '빛 조각을 주웠다. 틈은 숨 쉬듯 열렸다 닫히며 포식자의 그림자를 비췄다.', ok: '틈 안쪽에서 나침반 바늘이 한 번 크게 흔들렸다. 틈의 포식자가 이 길 끝에 있다는 뜻이었다.', fail: '가장자리가 부서져 빛이 꺼졌다. 틈 속에서 낮은 울음이 올라왔다.' },
+  { safe: '떨어진 짐을 챙겼다. 불길은 더 높이 번지며 파수꾼의 심장 소리를 닮은 열기를 뿜었다.', ok: '불 속의 짐에는 파수꾼이 두른 열을 식히는 법이 적혀 있었다. 흔적은 아직 따뜻했다.', fail: '불길이 짐을 삼켰다. 열기가 몰려오며 심장의 파수꾼이 눈을 떴다.' },
+  { safe: '문 앞 짐만 챙기고 물러났다. 어둠 속에서 선로가 낮게 울렸다. 지배자가 오고 있었다.', ok: '객차 안쪽에는 선로 지도가 있었다. 지배자의 구간 끝이 붉게 표시되어 있었다.', fail: '객차의 문이 닫히며 소음이 선로를 타고 퍼졌다. 지배자가 소리의 방향을 알아챘다.' },
+  { safe: '조각을 주워 주머니에 넣자 결정들이 한 박자 늦게 따라 울렸다. 군주가 듣고 있었다.', ok: '가장 큰 결정 속에 군주가 비치는 모습이 있었다. 그 아래에서 갈라진 선이 보였다.', fail: '결정이 쏟아지며 맑은 소리가 비명이 되었다. 숲 전체가 군주의 이름으로 울렸다.' },
+  { safe: '열매를 주워 향을 맡자 세 시대의 계절이 한꺼번에 스쳤다. 정원의 주인이 가까이 있었다.', ok: '열매를 따자 나침반이 처음으로 두 번 울렸다. 마지막 수호자의 자리가 가까웠다.', fail: '가지가 꺾이며 꽃들이 일제히 시들었다. 정원의 주인이 이쪽을 돌아보았다.' },
+];
 const failLoss = () => ({ e: Math.min(G.earned, 10 + G.wave), t: G.tonics > 0 ? 1 : 0 });
 const failTxt = () => { const f = failLoss(); return f.e || f.t ? `${f.e ? '엠버 -' + f.e : ''}${f.e && f.t ? ' · ' : ''}${f.t ? '물약 -1' : ''}` : '잃는 것 없음'; };
 function offerEvent(then) {
@@ -1033,11 +1043,14 @@ function offerEvent(then) {
   let done = false, stop = null;
   const pick = kind => {
     if (done) return; done = true; stop && stop(); G.evWave = G.wave; G.evOpen = 0;
-    if (kind === 'safe') { G.tonics = Math.min(maxTonics(), G.tonics + 1); toast('물약을 얻었습니다'); }
-    else if (Math.random() < .5) { G.earned += 20 + G.wave * 2; G.flare = 1; toast(`성공! 엠버 +${20 + G.wave * 2}`); }
+    G.evOk = false; if (kind === 'safe') { G.tonics = Math.min(maxTonics(), G.tonics + 1); toast('물약을 얻었습니다'); }
+    else if ((G.evOk = Math.random() < .5)) { G.earned += 20 + G.wave * 2; G.flare = 1; toast(`성공! 엠버 +${20 + G.wave * 2}`); }
     else { const txt = failTxt(), f = failLoss(); G.earned -= f.e; G.tonics -= f.t; toast(`실패, ${txt}`); } // 체력이 아닌 저장되는 자원으로 페널티: 새로고침·이어하기와 일관됨
     snapshotRun();
-    m.classList.add('hidden'); then();
+    const o = EV_OUT[zi % EV_OUT.length], line = kind === 'safe' ? o.safe : (G.evOk ? o.ok : o.fail);   // 위험 선택의 성공/실패는 위 분기에서 G.evOk로 기록
+    let fin = false, st2 = null; const go = () => { if (fin) return; fin = true; st2 && st2(); m.classList.add('hidden'); then(); };
+    m.innerHTML = `<h1>${ev.t}</h1><p>${line}</p><button class="opt" id="evGo"><b>계속</b></button><p id="cd" class="acc"></p>`;
+    $('evGo').onclick = go; st2 = countdown(m, 7, go, '자동으로 계속');
   };
   stop = countdown(m, 12, () => pick('safe'), '안전한 선택으로 진행');
   m.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => pick(b.dataset.ev));
