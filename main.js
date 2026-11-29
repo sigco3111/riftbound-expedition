@@ -1027,7 +1027,8 @@ function update(dt) {
     const reach = (e.def.ranged || e.def.reach || 1.6) + (th ? 0 : 1.5);
     let sp = e.def.speed * (e.slow > 0 ? .45 : 1);
     if (e.def.regen) e.hp = Math.min(e.maxhp, e.hp + e.maxhp * e.def.regen * dt);
-    if (e.def.charge) { e.chT = (e.chT || 0) - dt; if (e.chT <= 0 && dist > 3 && dist < 12) { e.chT = 3.5; e.rushT = .7; } if (e.rushT > 0) { e.rushT -= dt; sp *= 3.2; } }
+    if (e.def.charge) { e.chT = (e.chT || 0) - dt; if (e.chT <= 0 && dist > 3 && dist < 12) { e.chT = 3.5; e.windT = .55; ring(e.pos, 1.3, 0xff7a2a, .55); } if (e.windT > 0) { e.windT -= dt; sp = 0; e.inst.wrap.scale.setScalar(1 + .12 * Math.sin(e.windT * 40)); if (e.windT <= 0) { e.rushT = .7; e.inst.wrap.scale.setScalar(1); } } else if (e.rushT > 0) { e.rushT -= dt; sp *= 3.2; } }
+    if (e.def.bomb && th && dist < 4.5) { e.fuseT = (e.fuseT || 0) - dt; if (e.fuseT <= 0) { e.fuseT = .4; ring(e.pos, 2.6, 0xff2a2a, .3); } }
     if (e.def.bomb && th && dist < 1.7) { ring(e.pos, 2.6, 0xffd34a, .4); G.heroes.forEach(x => x.alive && x.pos.distanceTo(e.pos) < 2.6 && damageHero(x, e.dmg * 1.6)); e.alive = false; e.dying = 1; G.kills++; continue; }
     if (dist > reach) { tmp.copy(target).sub(e.pos).setY(0).normalize(); e.pos.addScaledVector(tmp, sp * dt); faceTo(e.inst.wrap, tmp, dt, 8); play(e.inst, e.clipW, { speed: Math.max(.6, sp / e.def.animSpeed) }); }
     else {
