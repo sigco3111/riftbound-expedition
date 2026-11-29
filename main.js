@@ -929,7 +929,7 @@ function offerEvent(then) {
   const zi = Math.floor((G.wave - 1) / 5) % ZONES.length, ev = ZONE_EVENTS[zi];
   G.evWave = G.wave; G.waveActive = false; G.paused = true;
   const m = $('modal'); m.classList.remove('hidden');
-  m.innerHTML = `<h1>${ev.t}</h1><p>${ev.d}</p><button class="opt" data-ev="safe"><b>안전하게</b><br>${ev.safe} (물약 +1)</button><button class="opt" data-ev="risk"><b>위험을 감수한다</b><br>${ev.risk} (성공 50%: 엠버 +${20 + G.wave * 2}와 플레어 가득, 실패: 영웅 체력 -30%)</button>`;
+  m.innerHTML = `<h1>${ev.t}</h1><p>${ev.d}</p><button class="opt" data-ev="safe"><b>안전하게</b><br>${ev.safe} (물약 +1)</button><button class="opt" data-ev="risk"><b>위험을 감수한다</b><br>${ev.risk} (성공 50%: 엠버 +${20 + G.wave * 2}와 플레어 가득, 실패: 영웅 체력 -30%)</button><p id="cd" class="acc"></p>`;
   let done = false, stop = null;
   const pick = kind => {
     if (done) return; done = true; stop && stop();
