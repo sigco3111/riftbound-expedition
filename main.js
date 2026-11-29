@@ -473,9 +473,9 @@ function zoneRuleStep(dt, living) {
   if (!G.waveActive || !living.length) return; const z = zr(), R = ZRULE[z] || {}; if (!R.t) return;
   G.zrT = (G.zrT == null ? R.t * .6 : G.zrT) - dt; if (G.zrT > 0) return; G.zrT = R.t;
   if (z === 0) {
-    const h = living[Math.floor(Math.random() * living.length)], at = h.pos.clone().add(new THREE.Vector3((Math.random() - .5) * 2, 0, (Math.random() - .5) * 2));
-    ring(at, 2.4, 0xff5a3a, 1.2); hazard(at, 2.4, 1.3); zoneNote('낙석!');
-    after(1.2, () => { if (!G || !G.heroes) return; ring(at, 2.4, 0xffe0a0, .35); G.heroes.forEach(x => x.alive && x.pos.distanceTo(at) < 2.4 && damageHero(x, x.maxhp * .06)); });
+    const h = living[Math.floor(Math.random() * living.length)], ang = Math.random() * 6.283, at = h.pos.clone().add(new THREE.Vector3(Math.cos(ang) * 1.3, 0, Math.sin(ang) * 1.3));
+    ring(at, 2.2, 0xff5a3a, 1.6); hazard(at, 2.2, 1.7); zoneNote('낙석!');
+    after(1.6, () => { if (!G || !G.heroes) return; ring(at, 2.2, 0xffe0a0, .35); G.heroes.forEach(x => x.alive && x.pos.distanceTo(at) < 2.2 && damageHero(x, x.maxhp * .06)); });
   } else if (z === 7) {
     const live = G.enemies.filter(e => e.alive); if (!live.length) return;
     live.filter(e => !e.def.boss).forEach(e => { e.hp = Math.min(e.maxhp, e.hp + e.maxhp * .08); }); ring(lightCarrier().pos, 7, 0x9cff7a, .9); zoneNote('정원 개화: 적 체력 +8%');
@@ -709,7 +709,7 @@ function fireFlare() {
 function zoneDeath(e) {
   const z = zr();
   if (z === 3 && !e.def.boss && e.key !== 'rat' && (G.zrSp | 0) < 6 && Math.random() < .08) { const at = e.pos.clone(); G.zrSp = (G.zrSp | 0) + 1; ring(at, 1.2, 0xff5ea8, .5); after(.4, () => { if (!G || !G.enemies || G.over || !G.waveActive) return; const c = spawnEnemy('rat'); c.pos.set(at.x, 0, at.z); c.inst.wrap.position.copy(c.pos); }); }
-  if (z === 6 && e.key === 'glass_skel') { const at = e.pos.clone(); ring(at, 2.5, 0xff5a3a, .8); hazard(at, 2.5, .85); after(.8, () => { if (!G || !G.heroes) return; ring(at, 2.5, 0xa8f0ff, .3); G.heroes.forEach(x => x.alive && x.pos.distanceTo(at) < 2.5 && damageHero(x, x.maxhp * .035)); }); }
+  if (z === 6 && e.key === 'glass_skel') { const at = e.pos.clone(); ring(at, 2.5, 0xff5a3a, 1.4); hazard(at, 2.5, 1.5); after(1.4, () => { if (!G || !G.heroes) return; ring(at, 2.5, 0xa8f0ff, .3); G.heroes.forEach(x => x.alive && x.pos.distanceTo(at) < 2.5 && damageHero(x, x.maxhp * .035)); }); }
 }
 function damageEnemy(e, dmg, noLight) {
   if (!e.alive) return; if (e.def.armor) dmg *= e.def.armor; if (!noLight && inLight(e.pos)) dmg *= 1 + .02 * G.camp.oil + .04; e.hp -= dmg; e.hitFlash = .12; dmgText(e.pos, dmg); try { fxHit(e, dmg); } catch (er) { }
