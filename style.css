@@ -46,7 +46,7 @@ button:disabled{opacity:.4;cursor:default}
 #bossBar .bar{height:5px;margin-top:6px}#bossFill{background:var(--bad)!important}
 #stick{position:absolute;left:24px;bottom:120px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);pointer-events:auto}
 #knob{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.3)}
-#toast{position:absolute;left:0;right:0;top:16%;text-align:center;font-size:20px;font-weight:600;color:#f1e6cf;letter-spacing:.4px;text-shadow:0 2px 12px rgba(0,0,0,.8);opacity:0;transition:opacity .4s}
+#toast{white-space:pre-line;position:absolute;left:0;right:0;top:16%;text-align:center;font-size:20px;font-weight:600;color:#f1e6cf;letter-spacing:.4px;text-shadow:0 2px 12px rgba(0,0,0,.8);opacity:0;transition:opacity .4s}
 /* --- 패널 공통 --- */
 .panel{position:fixed;inset:0;overflow:auto;background:rgba(8,11,18,.94);padding:22px 18px;display:flex;flex-direction:column;align-items:center}
 #modal{background:rgba(6,9,15,.82);backdrop-filter:blur(8px);justify-content:flex-start}

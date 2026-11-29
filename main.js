@@ -693,6 +693,25 @@ function stageFlow(dt) {
   }
 }
 function nextWave() { G.wave++; G.state = 'init'; beginStage(); }
+// 구역 정예 등장/처치 안내 한 줄 (정예 key -> [등장, 처치 단서]); 스테이지당 1회, 이야기 창이나 보스 줄과 겹치면 생략
+const ELITE_LINES = {
+  el_0: ['성문 철갑병이 길을 막아선다', '철갑 틈에서 문장 조각이 떨어졌다'],
+  el_1: ['폭주 선봉쥐가 무리 앞으로 달려온다', '선봉이 쓰러지자 쥐떼의 발소리가 흩어진다'],
+  el_2: ['관제 독침체가 멀리서 겨누고 있다', '독침체의 관제 신호가 꺼졌다'],
+  el_3: ['틈새 분열체가 갈라질 준비를 한다', '분열체의 틈이 닫히며 길이 조용해졌다'],
+  regen_golem: ['재생 골렘이 천천히 다가온다', '골렘의 재생이 멈추고 돌 틈에서 빛이 샌다'],
+  el_5: ['선로 폭주체가 터질 듯 달려온다', '폭주체가 선로 위에서 사라졌다'],
+  el_6: ['결정 기사가 파편빛을 두르고 나타났다', '결정 갑옷이 부서지며 파편빛이 흩어진다'],
+  el_7: ['뿌리 수호자가 길목을 감고 일어선다', '수호자의 뿌리가 풀리며 길이 열렸다'],
+};
+function eliteNote(e, i) {
+  const L = ELITE_LINES[e.key]; if (!L || !G || !G.st || (e.key === 'regen_golem' && (G.wave - 1) % 5 !== 2)) return;
+  G.st.eN = G.st.eN || {}; if (G.st.eN[i]) return;
+  if (G.storyOpen || document.getElementById('story') || G.pendingRule != null || (G.boss && G.boss.alive)) return;
+  G.st.eN[i] = 1;
+  const cur = $('toast'), line = (i ? '정예 처치 · ' : '정예 · ') + L[i];
+  toast(i && cur.style.opacity === '1' && cur.textContent && !cur.textContent.startsWith('정예') ? cur.textContent + '\n' + line : line);   // 드랍 토스트와 같은 순간이면 덮어쓰지 않고 두 줄로
+}
 function spawnEnemy(key) {
   const d = enemyDef(key); const inst = makeInstance(d.gltf, d.h * 1.25, d.mode || 'y', d.yaw);
   if (d.tint) { const tc = new THREE.Color(d.tint); inst.root.traverse(o => { if (o.isMesh && o.material) { const f = m => { const c = m.clone(); if (c.color) c.color.lerp(tc, .55); return c; }; o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); } }); }
@@ -702,7 +721,7 @@ function spawnEnemy(key) {
   const e = { key, def: d, inst, pos, hp: d.hp * sc * early, maxhp: d.hp * sc * early, dmg: (d.boss ? 30 : d.dmg) * (1 + G.wave * .06) * (zr() === 4 ? 1.1 : 1), atkCd: 0, alive: true, clipW: findClip(inst.clips, d.walk), clipA: findClip(inst.clips, d.atk), dying: 0, hitFlash: 0 };
   if (zr() === 2 && d.ranged) e.def = Object.assign({}, d, { cd: d.cd * .75 });
   inst.wrap.position.copy(pos); scene.add(inst.wrap); play(inst, e.clipW);
-  G.enemies.push(e); if (d.boss) { G.boss = e; if (G.wave % 5 === 0) applyGuardian(e); } return e;
+  G.enemies.push(e); if (d.rew || key === 'regen_golem') eliteNote(e, 0); if (d.boss) { G.boss = e; if (G.wave % 5 === 0) applyGuardian(e); } return e;
 }
 function nearest(list, p, maxd = 1e9) { let b = null, bd = maxd; for (const o of list) { if (o.alive === false) continue; const dd = o.pos.distanceTo(p); if (dd < bd) { bd = dd; b = o; } } return b; }
 // ---------- 나침반 반경 / 램프유 / 플레어 (원작 규칙을 참고한 독립 구현) ----------
@@ -725,7 +744,7 @@ function zoneDeath(e) {
 }
 function damageEnemy(e, dmg, noLight) {
   if (!e.alive) return; if (e.def.armor) dmg *= e.def.armor; if (!noLight && inLight(e.pos)) dmg *= 1 + .02 * G.camp.oil + .04; e.hp -= dmg; e.hitFlash = .12; dmgText(e.pos, dmg); try { fxHit(e, dmg); } catch (er) { }
-  if (e.hp <= 0) { e.alive = false; e.dying = 1; G.kills++; zoneDeath(e); if (e.def.split) { const at = e.pos.clone(); after(.15, () => { if (!G.enemies) return; for (let i = 0; i < e.def.split; i++) { const c = spawnEnemy('rat'); c.pos.set(at.x + (i ? .8 : -.8), 0, at.z + (Math.random() - .5)); c.inst.wrap.position.copy(c.pos); } }); } G.flare = Math.min(1, G.flare + (e.def.boss ? .5 : e.def.reward >= 15 ? .1 : .045 * crowdK(e)) * (1 + .3 * cardLv('p:flare')) * (zr() === 4 ? 1.3 : 1)); const gb = 1 + G.heroes.reduce((a, h) => a + (h.alive ? (h.def.goldBonus || 0) : 0), 0); const held = G.holdCount > 0 ? .8 : 1; dropLoot(e); const gRaw = e.def.reward * crowdK(e) * G.S.gold * G.bonus.gold * gb * held * (G.silverMul || 1); let gain; if (crowdK(e) === 1) gain = Math.ceil(gRaw); else { const tot = gRaw + (G.silverFrac || 0); gain = Math.floor(tot + 1e-9); G.silverFrac = tot - gain; }  /* 분수 보상은 잔여를 누적해 정수로 지급 */  G.earned += gain; addXp(Math.max(.4, e.def.reward * .9 * crowdK(e)) * Math.pow(1.13, G.wave - 1) * (G.bonus.xp || 1) * held); if (e.inst.cur) e.inst.cur.paused = true; }
+  if (e.hp <= 0) { e.alive = false; e.dying = 1; G.kills++; zoneDeath(e); if (e.def.split) { const at = e.pos.clone(); after(.15, () => { if (!G.enemies) return; for (let i = 0; i < e.def.split; i++) { const c = spawnEnemy('rat'); c.pos.set(at.x + (i ? .8 : -.8), 0, at.z + (Math.random() - .5)); c.inst.wrap.position.copy(c.pos); } }); } G.flare = Math.min(1, G.flare + (e.def.boss ? .5 : e.def.reward >= 15 ? .1 : .045 * crowdK(e)) * (1 + .3 * cardLv('p:flare')) * (zr() === 4 ? 1.3 : 1)); const gb = 1 + G.heroes.reduce((a, h) => a + (h.alive ? (h.def.goldBonus || 0) : 0), 0); const held = G.holdCount > 0 ? .8 : 1; dropLoot(e); const gRaw = e.def.reward * crowdK(e) * G.S.gold * G.bonus.gold * gb * held * (G.silverMul || 1); let gain; if (crowdK(e) === 1) gain = Math.ceil(gRaw); else { const tot = gRaw + (G.silverFrac || 0); gain = Math.floor(tot + 1e-9); G.silverFrac = tot - gain; }  /* 분수 보상은 잔여를 누적해 정수로 지급 */  G.earned += gain; addXp(Math.max(.4, e.def.reward * .9 * crowdK(e)) * Math.pow(1.13, G.wave - 1) * (G.bonus.xp || 1) * held); if (e.def.rew || e.key === 'regen_golem') eliteNote(e, 1); if (e.inst.cur) e.inst.cur.paused = true; }
 }
 const dmgLayer = document.createElement('div'); dmgLayer.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden'; document.body.appendChild(dmgLayer);
 function dmgText(pos, dmg) {
