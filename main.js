@@ -629,14 +629,15 @@ const CEN = new THREE.Vector3(), EAST = new THREE.Vector3(1, 0, 0);
 async function beginStage() {
   G.st = { downs: 0, minHp: 1, t: 0 }; G.loot = [];
   const zi = Math.floor((G.wave - 1) / 5);
-  if (G.zone !== zi) { G.zone = zi; buildWorld(zi); if ((G.wave - 1) % 5 === 0) { setTimeout(() => toast(`구역 ${zi % ZONES.length + 1}: ${ZONES[zi % ZONES.length].name}`), 1700); showRuleBanner(zi); if (zi > 0) setTimeout(() => storyBeat(zi < ZONES.length ? 'zone_' + zi : 'zone_loop'), 2600); } }
+  const zoneNew = G.zone !== zi;
+  if (G.zone !== zi) { G.zone = zi; buildWorld(zi); if ((G.wave - 1) % 5 === 0) { setTimeout(() => toast(`구역 ${zi % ZONES.length + 1}: ${ZONES[zi % ZONES.length].name}`), 1700); if (zi > 0) setTimeout(() => storyBeat(zi < ZONES.length ? 'zone_' + zi : 'zone_loop'), 2600); } }
   const all = waveComposition(G.wave), per = Math.ceil(all.length / 3);
   G.packs = [all.slice(0, per), all.slice(per, per * 2), all.slice(per * 2)];
   G.zrSp = 0; G.hazards = []; G.zrT = null; G.packNo = 0; G.packsDone = 0; G.spawnQ = []; G.waveActive = false; G.boss = null;
   await Promise.all([...new Set([...all, bossOf(G.wave), ...(G.wave % 5 === 0 ? GUARD[Math.floor((G.wave - 1) / 5) % ZONES.length].adds : [])])].map(preloadEnemy));
   G.heroes.forEach(h => { if (!h.alive) { h.alive = true; h.hp = h.maxhp * .6; h.inst.wrap.visible = true; play(h.inst, h.clips.idle); } });
   G.state = 'walk'; G.nextW = G.W + 8; G.stT = 0;
-  toast(`스테이지 ${G.wave}`);
+  toast(`스테이지 ${G.wave}`); if (zoneNew) setTimeout(() => showRuleBanner(zi), 900);
   snapshotRun();
   updateHUD();
 }
