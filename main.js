@@ -33,7 +33,7 @@ scene.background = new THREE.Color(0x0a1020);
 scene.fog = new THREE.FogExp2(0x1a2c4e, 0.024);
 const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 400);
 const camOff = new THREE.Vector3(), camTarget = new THREE.Vector3();
-let PORT = false;
+let PORT = false; const PORT_RANGED = 4;
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
@@ -1198,7 +1198,7 @@ function update(dt) {
     if (!e.alive) { e.dying -= dt * 1.4; e.inst.wrap.scale.setScalar(Math.max(.001, e.dying)); e.inst.wrap.position.y = -(1 - Math.max(0, e.dying)) * .5; continue; }
     e.atkCd -= dt; e.slow = (e.slow || 0) - dt; e.hitFlash -= dt;
     const th = nearest(living, e.pos, 60); const target = th ? th.pos : lp; const dist = e.pos.distanceTo(target);
-    const reach = (e.def.ranged || e.def.reach || 1.6) + (th ? 0 : 1.5);
+    const reach = (e.def.ranged ? (PORT ? Math.min(e.def.ranged, PORT_RANGED) : e.def.ranged) : (e.def.reach || 1.6)) + (th ? 0 : 1.5);   // 세로 화면은 시야가 좁아 원거리 적이 멈추는 거리를 화면 안쪽으로 제한
     let sp = e.def.speed * (e.slow > 0 ? .45 : 1) * (zr() === 5 && !e.def.boss ? 1.15 : 1);
     if (e.def.boss) { // 2단계: HP 50%에서 1회 격분, 보스별 패턴 1개(예고 링 -> 동작 -> 결과)
       if (!e.ph2 && e.hp < e.maxhp * .5) { e.ph2 = true; guardAdds(e); e.patT = 2.5; e.dmg *= 1.2; ring(e.pos, 5, 0xff3a3a, .9); toast(`${e.def.name}가 격분합니다!`); }
