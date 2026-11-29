@@ -489,7 +489,7 @@ function updateHUD() {
   $('lanternTxt').textContent = `${ZONES[Math.max(0, Math.floor((G.wave - 1) / 5)) % ZONES.length].name} · 파편 ×${G.flames} · ${Math.min(G.packNo, 3)}/3 무리${G.packsDone >= 4 ? ' · 보스 격파' : ''} · Lv${G.level} (${Math.floor(G.xp)}/${xpNeed(G.level)})`;
   G.heroes.forEach(h => { h.ui.classList.toggle('dead', !h.alive); h.ui.querySelector('.hp').style.width = Math.max(0, h.hp / h.maxhp * 100) + '%'; const cdv = 1 - Math.max(0, h.skCd) / (h.def.skill.cd * G.S.cdr * G.bonus.cdr); h.ui.querySelector('.cd').style.width = Math.min(100, cdv * 100) + '%'; });
   $('modeBtn').textContent = manual ? '수동 (Space)' : '위임 (Space)';
-  if (G.boss && G.boss.alive) { $('bossBar').classList.remove('hidden'); $('bossName').textContent = G.boss.def.name; $('bossFill').style.width = Math.max(0, G.boss.hp / G.boss.maxhp * 100) + '%'; } else $('bossBar').classList.add('hidden');
+  if (G.boss && G.boss.alive) { $('bossBar').classList.remove('hidden'); $('bossName').textContent = G.boss.def.name + (G.boss.ph2 ? ' · 격분' : ''); $('bossFill').style.width = Math.max(0, G.boss.hp / G.boss.maxhp * 100) + '%'; } else $('bossBar').classList.add('hidden');
 }
 $('modeBtn').onclick = () => { manual = !manual; };
 $('flareBtn').onclick = () => { fireFlare(); };
@@ -1026,6 +1026,23 @@ function update(dt) {
     const th = nearest(living, e.pos, 60); const target = th ? th.pos : lp; const dist = e.pos.distanceTo(target);
     const reach = (e.def.ranged || e.def.reach || 1.6) + (th ? 0 : 1.5);
     let sp = e.def.speed * (e.slow > 0 ? .45 : 1);
+    if (e.def.boss) { // 2단계: HP 50%에서 1회 격분, 보스별 패턴 1개(예고 링 -> 동작 -> 결과)
+      if (!e.ph2 && e.hp < e.maxhp * .5) { e.ph2 = true; e.patT = 2.5; e.dmg *= 1.2; ring(e.pos, 5, 0xff3a3a, .9); toast(`${e.def.name}가 격분합니다!`); }
+      if (e.ph2) {
+        if (e.wind > 0) {
+          e.wind -= dt; e.inst.wrap.scale.setScalar(1 + .05 * Math.sin(e.wind * 30)); if (th) faceTo(e.inst.wrap, tmp.copy(target).sub(e.pos), dt, 6);
+          if (e.pat === 'trex' && e.wind < .001) e.rush = .7;
+          if (e.wind <= 0) { e.inst.wrap.scale.setScalar(1);
+            if (e.pat === 'ogre') { ring(e.pos, 5, 0xffd34a, .45); living.forEach(x => x.pos.distanceTo(e.pos) < 5 && damageHero(x, e.dmg * 1.3)); }
+            if (e.pat === 'mech') { for (let k = 0; k < 5; k++) { const tg = living[Math.floor(Math.random() * living.length)]; if (tg) after(k * .12, () => tg.alive && e.alive && shoot(e.pos, tg, 0, 0x6ad2ff, t => damageHero(t, e.dmg * .55), 'orb')); } }
+          }
+          e.inst.wrap.position.copy(e.pos); e.inst.mixer.update(dt); continue;
+        }
+        if (e.rush > 0) { e.rush -= dt; tmp.copy(target).sub(e.pos).setY(0).normalize(); e.pos.addScaledVector(tmp, e.def.speed * 4 * dt); faceTo(e.inst.wrap, tmp, dt, 10); living.forEach(x => { if (x.alive && !(x.hitRush === e.rush0) && x.pos.distanceTo(e.pos) < 2.6) { x.hitRush = e.rush0; damageHero(x, e.dmg * 1.1); } }); e.inst.wrap.position.copy(e.pos); e.inst.mixer.update(dt); continue; }
+        e.patT -= dt;
+        if (e.patT <= 0 && th && living.length) { e.patT = e.def.name.includes('메카') ? 6 : 7; e.pat = e.key; e.wind = e.key === 'ogre' ? .95 : .8; e.rush0 = Math.random(); ring(e.pos, e.key === 'ogre' ? 5 : 2.6, e.key === 'mech' ? 0x6ad2ff : 0xff5a2a, e.wind); }
+      }
+    }
     if (e.def.regen) e.hp = Math.min(e.maxhp, e.hp + e.maxhp * e.def.regen * dt);
     if (e.def.charge) { e.chT = (e.chT || 0) - dt; if (e.chT <= 0 && dist > 3 && dist < 12) { e.chT = 3.5; e.windT = .55; ring(e.pos, 1.3, 0xff7a2a, .55); } if (e.windT > 0) { e.windT -= dt; sp = 0; e.inst.wrap.scale.setScalar(1 + .12 * Math.sin(e.windT * 40)); if (e.windT <= 0) { e.rushT = .7; e.inst.wrap.scale.setScalar(1); } } else if (e.rushT > 0) { e.rushT -= dt; sp *= 3.2; } }
     if (e.def.bomb && th && dist < 4.5) { e.fuseT = (e.fuseT || 0) - dt; if (e.fuseT <= 0) { e.fuseT = .4; ring(e.pos, 2.6, 0xff2a2a, .3); } }
