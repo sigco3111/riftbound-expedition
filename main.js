@@ -935,7 +935,8 @@ function offerEvent(then) {
     if (done) return; done = true; stop && stop(); G.evWave = G.wave; G.evOpen = 0;
     if (kind === 'safe') { G.tonics = Math.min(maxTonics(), G.tonics + 1); toast('물약을 얻었습니다'); }
     else if (Math.random() < .5) { G.earned += 20 + G.wave * 2; G.flare = 1; toast(`성공! 엠버 +${20 + G.wave * 2}`); }
-    else { G.heroes.forEach(h => { if (h.alive) h.hp = Math.max(1, h.hp - h.maxhp * .3); }); toast('실패, 영웅들이 다쳤습니다'); }
+    else { G.heroes.forEach(h => { if (h.alive) h.hp = Math.max(1, h.hp - h.maxhp * .3); }); G.evHurt = G.wave; toast('실패, 영웅들이 다쳤습니다'); }
+    snapshotRun(); // 결과를 바로 저장: 새로고침으로 결과를 다시 굴리거나 페널티를 지울 수 없게
     m.classList.add('hidden'); then();
   };
   stop = countdown(m, 12, () => pick('safe'), '안전한 선택으로 진행');
@@ -968,7 +969,7 @@ function offerUpgradeMain() {
 // ---------- 저장 / 이어하기 (스테이지 시작 시점 스냅샷, 체력은 가득 채워 복원) ----------
 function snapshotRun() {
   if (!G || G.over || !G.heroes.length) return;
-  save.run = { v: 1, party: G.heroes.map(h => h.def.id), wave: G.wave, maxStage: G.maxStage, level: G.level, xp: G.xp, earned: G.earned, flames: G.flames, camp: { ...G.camp }, tonics: G.tonics, relics: G.relics, kills: G.kills, holdCount: G.holdCount, pendingCards: G.pendingCards, cardStack: { ...G.cardStack }, flare: G.flare, silverFrac: +(G.silverFrac || 0).toFixed(4), gear: G.heroes.map(h => h.gear || {}), train: G.heroes.map(h => ({ ...(h.tr || {}) })), bag: (G.bag || []).slice(), ev: G.evWave | 0 };
+  save.run = { v: 1, party: G.heroes.map(h => h.def.id), wave: G.wave, maxStage: G.maxStage, level: G.level, xp: G.xp, earned: G.earned, flames: G.flames, camp: { ...G.camp }, tonics: G.tonics, relics: G.relics, kills: G.kills, holdCount: G.holdCount, pendingCards: G.pendingCards, cardStack: { ...G.cardStack }, flare: G.flare, silverFrac: +(G.silverFrac || 0).toFixed(4), gear: G.heroes.map(h => h.gear || {}), train: G.heroes.map(h => ({ ...(h.tr || {}) })), bag: (G.bag || []).slice(), ev: G.evWave | 0, eh: G.evHurt === G.wave ? G.wave : 0 };
   persist();
 }
 function restoreRun(R) {
@@ -985,6 +986,7 @@ function restoreRun(R) {
   G.cardStack = { ...R.cardStack };
   G.flare = Math.max(0, Math.min(1, +R.flare || 0));
   G.heroes.forEach(h => h.hp = h.maxhp);
+  if ((R.eh | 0) && (R.eh | 0) === G.wave) { G.evHurt = G.wave; G.heroes.forEach(h => { h.hp = Math.max(1, h.hp - h.maxhp * .3); }); } // 사건 실패 페널티 복원(구세이브는 eh 없음)
 }
 // ---------- loop ----------
 const TS = Math.max(1, parseInt(Q.get('ts') || '1', 10)); const clock = new THREE.Clock(); const tmp = new THREE.Vector3();
