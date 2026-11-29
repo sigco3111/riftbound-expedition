@@ -635,7 +635,8 @@ async function beginStage() {
   const all = waveComposition(G.wave), per = Math.ceil(all.length / 3);
   G.packs = [all.slice(0, per), all.slice(per, per * 2), all.slice(per * 2)];
   G.zrSp = 0; G.hazards = []; G.zrT = null; G.packNo = 0; G.packsDone = 0; G.spawnQ = []; G.waveActive = false; G.boss = null;
-  await Promise.all([...new Set([...all, bossOf(G.wave), ...(G.wave % 5 === 0 ? GUARD[Math.floor((G.wave - 1) / 5) % ZONES.length].adds : [])])].map(preloadEnemy));
+  const gAdds = G.wave % 5 === 0 ? GUARD[Math.floor((G.wave - 1) / 5) % ZONES.length].adds : []; const spawnDeps = []; if ([...all, ...gAdds].some(k => { const d = enemyDef(k); return d && d.split; }) || zk() === 3) spawnDeps.push('rat');   // 분열 사망/구역3 규칙이 나중에 만드는 모델도 이 스테이지 로딩에 포함(캐시 의존 방지)
+  await Promise.all([...new Set([...all, bossOf(G.wave), ...spawnDeps, ...(G.wave % 5 === 0 ? GUARD[Math.floor((G.wave - 1) / 5) % ZONES.length].adds : [])])].map(preloadEnemy));
   G.heroes.forEach(h => { if (!h.alive) { h.alive = true; h.hp = h.maxhp * .6; h.inst.wrap.visible = true; play(h.inst, h.clips.idle); } });
   G.state = 'walk'; G.nextW = G.W + 8; G.stT = 0;
   toast(`스테이지 ${G.wave}`); if (zoneNew) setTimeout(() => showRuleBanner(zi), 900);
