@@ -23,3 +23,6 @@ Bloom/output post-processing uses the official three.js r160 examples (EffectCom
 - Effect player: Effekseer for WebGL 1.80.8 (fx/effekseer.min.js, fx/effekseer.wasm), MIT, (c) 2011 Effekseer Project.
 - Effect files (fx/effects/): the Sample folder of the official Effekseer 1.80.8 editor release, covered by its notice "All the licenses of these effects are CC-0" (fx/SAMPLES-LICENCE-readme.txt). Contributors named there: Pierre, NextSoft, AndrewFM, tktk, and the Effekseer Project. Copied unedited from the user's fork https://github.com/sigco3111/effekseer-ko (its LICENCE-NOTES.md records the licence check). Credit given as the notice requests.
 - The integration code (fxPass, skill/hit mapping in main.js) is original.
+
+## Compass prop
+Brass Compass, Grab3D, https://grab3d.com/models/props/compass/ , CC0 1.0 (page states free for personal and commercial use, no attribution required). Used unmodified as assets/props/compass.glb.
