@@ -536,7 +536,15 @@ async function preloadEnemy(key) {
   const d = ENEMIES[key]; if (!d) return;
   if (!d.gltf) d.gltf = await loadModel(d.file);
 }
+let starting = false;   // 시작/이어하기 진행 중 재진입 방지(중복 호출 시 영웅이 중복 생성되던 문제)
 async function startGame(resume) {
+  if (starting) return; starting = true;
+  const sb = $('startBtn'), cb = $('contBtn'); if (sb) sb.disabled = true; if (cb) cb.disabled = true;
+  try { await startGameRun(resume); }
+  catch (err) { console.error(err); if (G && G.state === 'init') { try { cleanup(); } catch (e2) { G = null; } } $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); toast('시작에 실패했습니다. 다시 눌러 주세요'); }
+  finally { starting = false; if (sb) sb.disabled = selected.length < 1; if (cb) cb.disabled = false; }
+}
+async function startGameRun(resume) {
   const R = resume ? save.run : null; if (!R) save.run = null;
   $('loading').classList.remove('hidden');
   if (G) cleanup();
@@ -562,7 +570,7 @@ async function startGame(resume) {
   const startWave = parseInt(Q.get('wave') || '0', 10) || (1 + Math.min(boonLv('start'), Math.max(0, (save.best || 0) - 3)));
   G.wave = Math.max(1, startWave); G.maxStage = G.wave - 1;
   if (R) { restoreRun(R); toast(`이어하기: 스테이지 ${G.wave}`); }
-  beginStage();
+  await beginStage();   // 첫 스테이지 준비 실패도 startGame의 복구 경로로 잡히게 기다린다
 }
 function cleanup() {
   if (G.lightMesh) scene.remove(G.lightMesh);
