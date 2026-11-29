@@ -465,7 +465,7 @@ function hazard(pos, r, life) { (G.hazards = G.hazards || []).push({ pos: pos.cl
 function zoneNote(t) { const e = $('ruleNote'); if (!e) return; e.textContent = t; e.style.opacity = 1; clearTimeout(zoneNote.h); zoneNote.h = setTimeout(() => e.style.opacity = 0, 1800); }
 function showRuleBanner(zi) {
   const R = ZRULE[zi % ZONES.length]; let tries = 0;
-  const go = () => { if (!G || G.over) return; if (document.getElementById('story') || G.paused || G.storyOpen) { if (++tries < 40) setTimeout(go, 500); return; }
+  const go = () => { if (!G || G.over) return; if (document.getElementById('story') || G.paused || G.storyOpen) { if (++tries < 600) setTimeout(go, 500); return; }
     const e = $('ruleBanner'); e.textContent = `구역 규칙 · ${R.n}: ${R.line}`; e.style.opacity = 1; clearTimeout(showRuleBanner.h); showRuleBanner.h = setTimeout(() => e.style.opacity = 0, 8000); };
   go();
 }
