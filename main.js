@@ -914,7 +914,36 @@ function danger(next) {
   return sc >= 2.2 ? ['치명적', 'DEADLY', '#ff6a5a'] : sc >= .9 ? ['위험', 'RISKY', '#ffb347'] : ['안전', 'SAFE', '#7fd37f'];
 }
 function stewardPush() { const d = danger(true)[1]; if (d === 'SAFE') return true; if (d === 'RISKY') return G.flames >= 2 || G.holdCount >= 2; return G.holdCount >= 3 + (3 - G.flames); }
+// ----- 구역 탐험 사건: 구역마다 스테이지 3 클리어 직후 한 번(구역당 1회, G.evWave로 재진입/불러오기 중복 방지) -----
+const ZONE_EVENTS = [
+  { t: '무너진 성채의 지하 창고', d: '부서진 벽 틈으로 오래된 보급 상자가 보입니다.', safe: '상자 바깥의 약초만 챙긴다', risk: '무너질 듯한 벽을 헤치고 상자를 연다' },
+  { t: '버려진 정비 구덩이', d: '굴러다니던 부품 더미 아래에서 희미한 불빛이 새어 나옵니다.', safe: '겉에 보이는 부품만 챙긴다', risk: '더미를 파헤쳐 불빛의 정체를 확인한다' },
+  { t: '독안개 속의 신호', d: '안개 너머에서 규칙적인 신호음이 들립니다.', safe: '신호를 피해 우회한다', risk: '신호의 근원지까지 다가간다' },
+  { t: '갈라진 바닥 틈', d: '틈에서 따뜻한 빛이 올라오지만 가장자리가 불안정합니다.', safe: '틈 주변의 빛 조각만 줍는다', risk: '틈 안쪽으로 손을 뻗는다' },
+  { t: '불타는 야영지', d: '꺼지지 않는 모닥불 옆에 누군가 남긴 짐이 있습니다.', safe: '불에서 떨어진 짐만 가져간다', risk: '불길 속의 짐까지 꺼낸다' },
+  { t: '멈춘 열차 칸', d: '불이 꺼진 객차 안쪽에서 무언가 반짝입니다.', safe: '문 앞의 짐만 챙긴다', risk: '어두운 객차 안까지 들어간다' },
+  { t: '유리 숲의 울림', d: '결정 가지가 서로 부딪히며 맑은 소리를 냅니다.', safe: '떨어진 조각만 줍는다', risk: '가장 큰 결정을 흔들어 떨어뜨린다' },
+  { t: '시간의 정원 한가운데', d: '세 시대의 식물이 한 열매를 맺고 있습니다.', safe: '떨어진 열매만 줍는다', risk: '가지에 달린 열매를 따낸다' },
+];
+function offerEvent(then) {
+  const zi = Math.floor((G.wave - 1) / 5) % ZONES.length, ev = ZONE_EVENTS[zi];
+  G.evWave = G.wave; G.waveActive = false; G.paused = true;
+  const m = $('modal'); m.classList.remove('hidden');
+  m.innerHTML = `<h1>${ev.t}</h1><p>${ev.d}</p><button class="opt" data-ev="safe"><b>안전하게</b><br>${ev.safe} (물약 +1)</button><button class="opt" data-ev="risk"><b>위험을 감수한다</b><br>${ev.risk} (성공 50%: 엠버 +${20 + G.wave * 2}와 플레어 가득, 실패: 영웅 체력 -30%)</button>`;
+  let done = false;
+  m.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => {
+    if (done) return; done = true;
+    if (b.dataset.ev === 'safe') { G.tonics = Math.min(maxTonics(), G.tonics + 1); toast('물약을 얻었습니다'); }
+    else if (Math.random() < .5) { G.earned += 20 + G.wave * 2; G.flare = 1; toast(`성공! 엠버 +${20 + G.wave * 2}`); }
+    else { G.heroes.forEach(h => { if (h.alive) h.hp = Math.max(1, h.hp - h.maxhp * .3); }); toast('실패, 영웅들이 다쳤습니다'); }
+    m.classList.add('hidden'); then();
+  });
+}
 function offerUpgrade() {
+  if (G.wave % 5 === 3 && (G.evWave | 0) !== G.wave && !Q.get('noevent')) { offerEvent(offerUpgradeMain); return; }
+  offerUpgradeMain();
+}
+function offerUpgradeMain() {
   G.waveActive = false; G.paused = true;
   let extra = G.loot.length ? '<p>' + G.loot.join('<br>') + '</p>' : '';
   if (G.wave % 5 === 0) {
@@ -937,12 +966,12 @@ function offerUpgrade() {
 // ---------- 저장 / 이어하기 (스테이지 시작 시점 스냅샷, 체력은 가득 채워 복원) ----------
 function snapshotRun() {
   if (!G || G.over || !G.heroes.length) return;
-  save.run = { v: 1, party: G.heroes.map(h => h.def.id), wave: G.wave, maxStage: G.maxStage, level: G.level, xp: G.xp, earned: G.earned, flames: G.flames, camp: { ...G.camp }, tonics: G.tonics, relics: G.relics, kills: G.kills, holdCount: G.holdCount, pendingCards: G.pendingCards, cardStack: { ...G.cardStack }, flare: G.flare, silverFrac: +(G.silverFrac || 0).toFixed(4), gear: G.heroes.map(h => h.gear || {}), train: G.heroes.map(h => ({ ...(h.tr || {}) })), bag: (G.bag || []).slice() };
+  save.run = { v: 1, party: G.heroes.map(h => h.def.id), wave: G.wave, maxStage: G.maxStage, level: G.level, xp: G.xp, earned: G.earned, flames: G.flames, camp: { ...G.camp }, tonics: G.tonics, relics: G.relics, kills: G.kills, holdCount: G.holdCount, pendingCards: G.pendingCards, cardStack: { ...G.cardStack }, flare: G.flare, silverFrac: +(G.silverFrac || 0).toFixed(4), gear: G.heroes.map(h => h.gear || {}), train: G.heroes.map(h => ({ ...(h.tr || {}) })), bag: (G.bag || []).slice(), ev: G.evWave | 0 };
   persist();
 }
 function restoreRun(R) {
   G.wave = Math.max(1, R.wave | 0); G.maxStage = R.maxStage | 0; G.level = R.level || 1; G.xp = R.xp || 0; G.earned = R.earned || 0;
-  G.flames = R.flames || 1; G.tonics = R.tonics || 0; G.relics = R.relics || 0; G.kills = R.kills || 0; G.holdCount = R.holdCount || 0; G.pendingCards = R.pendingCards || 0;
+  G.flames = R.flames || 1; G.tonics = R.tonics || 0; G.relics = R.relics || 0; G.kills = R.kills || 0; G.holdCount = R.holdCount || 0; G.evWave = R.ev | 0; G.pendingCards = R.pendingCards || 0;
   G.camp = { whet: 0, dress: 0, oil: 0, tonic: 0, ...R.camp };
   G.bonus.atk *= 1 + .08 * G.camp.whet;
   { const k = 1 + .08 * G.camp.dress; G.heroes.forEach(h => { h.maxhp *= k; h.hp *= k; }); }
