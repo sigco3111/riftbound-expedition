@@ -925,17 +925,19 @@ const ZONE_EVENTS = [
   { t: '유리 숲의 울림', d: '결정 가지가 서로 부딪히며 맑은 소리를 냅니다.', safe: '떨어진 조각만 줍는다', risk: '가장 큰 결정을 흔들어 떨어뜨린다' },
   { t: '시간의 정원 한가운데', d: '세 시대의 식물이 한 열매를 맺고 있습니다.', safe: '떨어진 열매만 줍는다', risk: '가지에 달린 열매를 따낸다' },
 ];
+const failLoss = () => ({ e: Math.min(G.earned, 10 + G.wave), t: G.tonics > 0 ? 1 : 0 });
+const failTxt = () => { const f = failLoss(); return f.e || f.t ? `${f.e ? '엠버 -' + f.e : ''}${f.e && f.t ? ' · ' : ''}${f.t ? '물약 -1' : ''}` : '잃는 것 없음'; };
 function offerEvent(then) {
   const zi = Math.floor((G.wave - 1) / 5) % ZONES.length, ev = ZONE_EVENTS[zi];
   G.evOpen = G.wave; G.waveActive = false; G.paused = true;
   const m = $('modal'); m.classList.remove('hidden');
-  m.innerHTML = `<h1>${ev.t}</h1><p>${ev.d}</p><button class="opt" data-ev="safe"><b>안전하게</b><br>${ev.safe} (물약 +1)</button><button class="opt" data-ev="risk"><b>위험을 감수한다</b><br>${ev.risk} (성공 50%: 엠버 +${20 + G.wave * 2}와 플레어 가득, 실패: 엠버와 물약 손실)</button><p id="cd" class="acc"></p>`;
+  m.innerHTML = `<h1>${ev.t}</h1><p>${ev.d}</p><button class="opt" data-ev="safe"><b>안전하게</b><br>${ev.safe} (물약 +1)</button><button class="opt" data-ev="risk"><b>위험을 감수한다</b><br>${ev.risk} (성공 50%: 엠버 +${20 + G.wave * 2}와 플레어 가득, 실패: ${failTxt()})</button><p id="cd" class="acc"></p>`;
   let done = false, stop = null;
   const pick = kind => {
     if (done) return; done = true; stop && stop(); G.evWave = G.wave; G.evOpen = 0;
     if (kind === 'safe') { G.tonics = Math.min(maxTonics(), G.tonics + 1); toast('물약을 얻었습니다'); }
     else if (Math.random() < .5) { G.earned += 20 + G.wave * 2; G.flare = 1; toast(`성공! 엠버 +${20 + G.wave * 2}`); }
-    else { const lose = Math.min(G.earned, 10 + G.wave); G.earned -= lose; const lt = G.tonics > 0; if (lt) G.tonics--; toast(`실패, 엠버 -${lose}${lt ? ' · 물약 -1' : ''}`); } // 체력이 아닌 저장되는 자원으로 페널티: 새로고침·이어하기와 일관됨
+    else { const txt = failTxt(), f = failLoss(); G.earned -= f.e; G.tonics -= f.t; toast(`실패, ${txt}`); } // 체력이 아닌 저장되는 자원으로 페널티: 새로고침·이어하기와 일관됨
     snapshotRun();
     m.classList.add('hidden'); then();
   };
