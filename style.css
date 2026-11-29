@@ -202,3 +202,4 @@ body.cine #hud{display:none}
 @media (max-width:640px){#story.beat .skip{bottom:calc(3.5% + 150px)}}
 #ruleBanner{position:absolute;left:50%;top:72px;transform:translateX(-50%);width:max-content;max-width:min(94vw,900px);padding:5px 12px;border-radius:8px;background:rgba(14,18,32,.8);border:1px solid rgba(255,211,107,.4);color:#ffe9b8;font-size:13px;font-weight:600;line-height:1.35;text-align:center;word-break:keep-all;overflow-wrap:normal;text-wrap:balance;opacity:0;transition:opacity .5s;pointer-events:none}
 #ruleNote{position:absolute;left:0;right:0;top:25%;text-align:center;font-size:17px;font-weight:700;color:#ffb89a;text-shadow:0 2px 10px rgba(0,0,0,.85);opacity:0;transition:opacity .3s;pointer-events:none}
+@media (max-width:700px) and (orientation:portrait){#ruleBanner{top:120px}}   /* 세로: 줄바꿈된 HUD(버튼/칩) 아래에 배치 */
