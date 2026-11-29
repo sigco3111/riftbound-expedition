@@ -81,10 +81,22 @@ const world = new THREE.Group(); scene.add(world);
 const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; };
 // scenery models from the asset repo (sigco3111/assets-3d-lowpoly: Kenney Car Kit / Space Kit / Castle Kit, CC0); code primitives stay as fallback until loaded
 const PROP = {};
-function loadProp(key, file, size, mode, rot, tries = 2) { const fail = () => { if (tries > 1) setTimeout(() => loadProp(key, file, size, mode, rot, tries - 1), 1500); else { (window.__propFail = window.__propFail || []).push(file); console.warn('prop load failed, primitive fallback stays:', file); } }; try { new GLTFLoader().load('assets/props/' + file, g => { const o = g.scene; const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()); const k = size / (mode === 'h' ? sz.y : Math.max(sz.x, sz.z)); o.scale.setScalar(k); const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3()); o.position.set(-c.x, -b2.min.y, -c.z); const w = new THREE.Group(); w.add(o); if (rot && sz.z > sz.x) w.rotation.y = Math.PI / 2; const t = new THREE.Group(); t.add(w); (PROP[key] = PROP[key] || []).push(t); }, undefined, fail); } catch (e) { fail(); } }
-for (const n of ['sedan', 'taxi', 'van', 'suv', 'truck', 'ambulance', 'delivery']) loadProp('car', 'car-' + n + '.glb', 3.6, 'w', true);
-loadProp('pod', 'spaceCraft2.glb', 4.2, 'h'); loadProp('crystal', 'detail_crystalLarge.glb', 4.2, 'h'); loadProp('turret', 'weapon_blaster.glb', 1.2, 'h'); loadProp('trap', 'detail_crystal.glb', .8, 'h'); loadProp('spire', 'rocksTall.glb', 6, 'h'); loadProp('arch', 'towerSquareArch.glb', 5.4, 'w'); loadProp('wall', 'wall.glb', 5.2, 'w'); loadProp('rock', 'rocksSmall.glb', 1.6, 'w');
-function useProp(key, tint) { const a = PROP[key]; if (!a || !a.length) return null; const o = a[Math.floor(Math.random() * a.length)].clone(true); o.userData.prop = key; o.traverse(n => { if (n.isMesh) { n.material = n.material.clone(); if (tint) n.material.color.lerp(tint, .5); n.castShadow = true; } }); return o; }
+const PROP_SPECS = [];
+for (const n of ['sedan', 'taxi', 'van', 'suv', 'truck', 'ambulance', 'delivery']) PROP_SPECS.push(['car', 'car-' + n + '.glb', 3.6, 'w', true]);
+PROP_SPECS.push(['pod', 'spaceCraft2.glb', 4.2, 'h'], ['crystal', 'detail_crystalLarge.glb', 4.2, 'h'], ['turret', 'weapon_cannon.glb', 1.3, 'h'], ['trap', 'detail_crystal.glb', .8, 'h'], ['spire', 'snow_detail_crystalLarge.glb', 6, 'h'], ['arch', 'towerSquareArch.glb', 5.4, 'w'], ['wall', 'wall.glb', 5.2, 'w'], ['rock', 'rocksSmall.glb', 1.6, 'w']);
+const propLoad = ([key, file, size, mode, rot]) => new Promise(res => { try { new GLTFLoader().load('assets/props/' + file, g => { const o = g.scene; const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()); const k = size / (mode === 'h' ? sz.y : Math.max(sz.x, sz.z)); o.scale.setScalar(k); const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3()); o.position.set(-c.x, -b2.min.y, -c.z); const w = new THREE.Group(); w.add(o); if (rot && sz.z > sz.x) w.rotation.y = Math.PI / 2; const t = new THREE.Group(); t.add(w); res(t); }, undefined, () => res(null)); } catch (e) { res(null); } });
+const propDone = new Set();
+// 모든 월드/스킬 소품 모델이 올라올 때까지 기다린다. 실패하면 2회 재시도 후 명시적으로 실패시켜(시작 버튼으로 다시 시도) 도형 대체물로 시작하지 않는다.
+async function ensureProps() {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const todo = PROP_SPECS.filter(sp => !propDone.has(sp[1]));
+    if (!todo.length) return;
+    await Promise.all(todo.map(async sp => { const t = await propLoad(sp); if (t) { (PROP[sp[0]] = PROP[sp[0]] || []).push(t); propDone.add(sp[1]); } }));
+  }
+  const miss = PROP_SPECS.filter(sp => !propDone.has(sp[1])).map(sp => sp[1]); if (miss.length) { const e = new Error('props: ' + miss.join(',')); e.propFail = true; throw e; }
+}
+ensureProps().catch(() => { });
+function useProp(key, tint) { const a = PROP[key]; if (!a || !a.length) return null; const o = a[Math.floor(Math.random() * a.length)].clone(true); o.userData.prop = key; o.traverse(n => { if (n.isMesh) { n.material = n.material.clone(); if (tint) n.material.color.lerp(tint, .25); n.castShadow = true; } }); return o; }
 function makeWall(M) { { const pr = useProp('wall'); if (pr) return pr; } const g = new THREE.Group(); g.add(box(5, 3, 1, M.stone, 0, 1.5, 0)); for (let i = 0; i < 4; i++) g.add(box(.9, .8, 1.1, M.stone, -1.9 + i * 1.27, 3.4, 0)); g.add(box(1.6, 5, 1.6, M.stone, 3, 2.5, 0)); return g; }
 function makeCar(M) { { const pr = useProp('car'); if (pr) return pr; } const g = new THREE.Group(); g.add(box(3.4, .9, 1.6, M.car, 0, .8, 0)); g.add(box(1.8, .8, 1.4, M.glass, -.2, 1.6, 0)); for (const [x, z] of [[-1.1, .8], [1.1, .8], [-1.1, -.8], [1.1, -.8]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .3, 10), M.dark); w.rotation.x = Math.PI / 2; w.position.set(x, .4, z); g.add(w); } return g; }
 function makePod(M) { { const pr = useProp('pod'); if (pr) return pr; } const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.9, 3.6, 8), M.hull); b.position.y = 1.4; g.add(b); const band = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, .3, 8), M.glow); band.position.y = 2.2; g.add(band); const fin = box(.3, 2.2, 2.4, M.hull, 1.7, 1, 0); g.add(fin); return g; }
@@ -547,12 +559,13 @@ async function startGame(resume) {
   if (starting) return; starting = true;
   const sb = $('startBtn'), cb = $('contBtn'); if (sb) sb.disabled = true; if (cb) cb.disabled = true;
   try { await startGameRun(resume); }
-  catch (err) { console.error(err); if (G && G.state === 'init') { try { cleanup(); } catch (e2) { G = null; } } $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); toast('시작에 실패했습니다. 다시 눌러 주세요'); }
+  catch (err) { console.error(err); if (G && G.state === 'init') { try { cleanup(); } catch (e2) { G = null; } } $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); toast(err && err.propFail ? '모델을 불러오지 못했습니다. 네트워크를 확인하고 다시 눌러 주세요' : '시작에 실패했습니다. 다시 눌러 주세요'); }
   finally { starting = false; if (sb) sb.disabled = selected.length < 1; if (cb) cb.disabled = false; }
 }
 async function startGameRun(resume) {
   const R = resume ? save.run : null; if (!R) save.run = null;
   $('loading').classList.remove('hidden');
+  await ensureProps();
   if (G) cleanup();
   if (R) selected = R.party.filter(id => heroById[id]);
   const S = computeSynergy(selected);
@@ -866,8 +879,8 @@ function heroSkill(h) {
     case 'heal': if (hurt.length || G.lantern < G.lanternMax * .7) { G.heroes.forEach(x => x.alive && (x.hp = Math.min(x.maxhp, x.hp + sk.power * AT))); G.lantern = Math.min(G.lanternMax, G.lantern + sk.power * .4); ring(h.pos, 2.4, 0x58d68d); used = true; } break;
     case 'aoe': { const t = nearest(live, h.pos, 18); if (t) { const r = sk.r * S.aoe; ring(t.pos, r, sk.color || 0xb86bff, .5); const dmg = sk.power * AT * S.dmg; after(.25, () => G.enemies.forEach(e => e.alive && e.pos.distanceTo(t.pos) < r && (damageEnemy(e, dmg), sk.slow && (e.slow = 2.5)))); used = true; } } break;
     case 'pull': { const t = nearest(live, h.pos, 18); if (t) { ring(t.pos, sk.r * S.aoe * (h.skMul || 1), 0x9b6bdc, .6); G.enemies.forEach(e => { if (e.alive && !e.def.boss && e.pos.distanceTo(t.pos) < sk.r * S.aoe * (h.skMul || 1)) { e.pos.lerp(t.pos, .8); e.slow = 3; } }); used = true; } } break;
-    case 'turret': if (live.length) { const tc = new THREE.Color(sk.color || 0x4aa3df); let m = useProp('turret', tc), my = 0; if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, .9, 8), new THREE.MeshStandardMaterial({ color: tc, emissive: tc, emissiveIntensity: .4 })); my = .45; } const p = h.pos.clone().add(new THREE.Vector3((Math.random() - .5) * 3, 0, (Math.random() - .5) * 3)); m.position.set(p.x, my, p.z); scene.add(m); G.turrets.push({ mesh: m, pos: p, life: 12, cd: 0, dmg: sk.power * AT * S.turret, blocker: sk.blocker }); used = true; } break;
-    case 'trap': if (live.length) { const t = nearest(live, h.pos, 18); let m = useProp('trap', new THREE.Color(0xe67e22)), my = 0; if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, .1, 12), new THREE.MeshBasicMaterial({ color: 0xe67e22 })); my = .06; } m.position.set(t.pos.x, my, t.pos.z); scene.add(m); G.turrets.push({ mesh: m, pos: t.pos.clone(), life: 10, trap: true, dmg: sk.power * AT * S.turret, r: 3 }); used = true; } break;
+    case 'turret': if (live.length) { const tc = new THREE.Color(sk.color || 0x4aa3df); let m = useProp('turret'), my = 0; if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, .9, 8), new THREE.MeshStandardMaterial({ color: tc, emissive: tc, emissiveIntensity: .4 })); my = .45; } const p = h.pos.clone().add(new THREE.Vector3((Math.random() - .5) * 3, 0, (Math.random() - .5) * 3)); m.position.set(p.x, my, p.z); scene.add(m); G.turrets.push({ mesh: m, pos: p, life: 12, cd: 0, dmg: sk.power * AT * S.turret, blocker: sk.blocker }); used = true; } break;
+    case 'trap': if (live.length) { const t = nearest(live, h.pos, 18); let m = useProp('trap'), my = 0; if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, .1, 12), new THREE.MeshBasicMaterial({ color: 0xe67e22 })); my = .06; } m.position.set(t.pos.x, my, t.pos.z); scene.add(m); G.turrets.push({ mesh: m, pos: t.pos.clone(), life: 10, trap: true, dmg: sk.power * AT * S.turret, r: 3 }); used = true; } break;
     case 'volley': { const t = nearest(live, h.pos, 20); if (t) { const dmg = sk.power * AT * S.dmg * S.ranged; for (let i = 0; i < sk.n; i++) after(i * .08, () => { const tt = nearest(G.enemies.filter(e => e.alive), h.pos, 22); tt && shoot(h.pos, tt, dmg, h.def.color, e => damageEnemy(e, dmg), PROJ_KIND[h.def.id] || 'bullet'); }); used = true; } } break;
     case 'dash': { const t = nearest(live, h.pos, 20); if (t) { const dir = t.pos.clone().sub(h.pos).setY(0).normalize(); h.pos.copy(t.pos).addScaledVector(dir, -1.2); const dmg = sk.power * AT * S.dmg; G.enemies.forEach(e => e.alive && e.pos.distanceTo(t.pos) < 2.8 && damageEnemy(e, dmg)); ring(t.pos, 2.8, 0xff5555, .3); used = true; } } break;
     case 'aura': G.heroes.forEach(x => x.buffT = 5 * (h.skMul || 1)); ring(h.pos, 2.6, 0xffe08a, .6); used = !!live.length; if (used) G.bonus.atk *= 1; break;
